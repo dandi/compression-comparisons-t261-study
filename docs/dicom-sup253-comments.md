@@ -4,17 +4,6 @@
 [dandi/compression-comparisons-t261-study#1](https://github.com/dandi/compression-comparisons-t261-study/issues/1).
 Due 2026-11-04, 23:59 US Eastern, to Shayna Knazik <sknazik@dicomstandard.org>.
 
-> **Before submitting (delete this block):**
->
-> * Confirm both repositories are public; add co-signers.
->
-> Resolved since the first draft: the 600 s waveform evaluation now covers
-> **all 17 arms** and its per-arm data are committed
-> (`.specify/specs/rung0-data/fig14-600s-all.json`); the 100 s / 600 s
-> verdict for QP 5.0 is reconciled -- the 600 s failure is confirmed by two
-> independent runs; and joint-channel coding has been run to completion at
-> 600 s, which changes Comment 1.
-
 * **Document:** Supplement 253: Waveform Compression, Version 09, 2026-09-18,
   Public Comment (`sup253_pc_WaveformCompressions.pdf`)
 * **Commenter:** Yaroslav O. Halchenko, Dartmouth College; DANDI Archive
@@ -29,57 +18,75 @@ carry no line numbers, so those are cited by issue number.
 
 We run the DANDI Archive, the NIH BRAIN Initiative archive for
 neurophysiology. It holds a large and growing volume of extracellular
-microelectrode recordings. These are sampled at ~30 kHz on hundreds of
-channels per probe, which puts them at the far end of the envelope the
-Supplement describes: a single Neuropixels probe produces 23 MB/s, or
-~83 GB per hour, uncompressed. Microelectrode recordings are also clinical
-data: intraoperative microelectrode recording (MER) during deep brain
-stimulation surgery, and intracortical brain-computer interface trials.
+microelectrode recordings: ~30 kHz on hundreds of channels, 23 MB/s or
+~83 GB/hour from a single Neuropixels probe. That is the far end of the
+envelope this Supplement describes, and it is also clinical data --
+intraoperative microelectrode recording during deep brain stimulation
+surgery, and intracortical brain-computer interface trials.
 
-We welcome a standardized, lossless-capable waveform codec in DICOM, and we
-benchmarked T.261 independently on this class of data. The comparison set
-and protocol follow Buccino et al. 2023 (J Neural Eng,
-[10.1088/1741-2552/acf5a4](https://doi.org/10.1088/1741-2552/acf5a4)). As a
-check, we reproduced that paper's lossless results: 11 codecs on eight
-Neuropixels 1.0 recordings, paired per recording, with a median deviation
-of 0.017 % (287 of 288 cells within 5 %) and the paper's codec ranking
-reproduced 11/11. The main findings that bear on the Supplement:
+We welcome a standardized, lossless-capable waveform codec in DICOM. We
+benchmarked T.261 independently on this class of data, following the
+comparison set and protocol of Buccino et al. 2023
+([10.1088/1741-2552/acf5a4](https://doi.org/10.1088/1741-2552/acf5a4)), whose
+lossless results we reproduced first as a check (see Evidence).
 
-1. **T.261 compresses these recordings well, and joint-channel coding is
-   usable after all.** Independent-channel lossless reaches a median CR of
-   3.56, tying WavPack (3.56) and ~42 % ahead of the best general-purpose
-   codec (`blosc-zstd`, 2.52). The joint-channel configuration, the only one
-   Closed Issue #10 admits, **also runs**: our earlier 30-minute timeout was
-   caused by a different encoder option (block-level cross-channel
-   prediction), not by the grouping itself. With that option off it encodes
-   600 s at ~1.2x the independent-channel cost and gains **3.5 % CR**.
-   We measured that most of that gain is per-channel signalling overhead
-   rather than correlation between channels (Comment 1).
-2. **The reference software runs 5–50x slower than real time.** Decoding
-   alone took ~5 s of wall-clock time per second of recording,
-   single-threaded, for lossless and lossy alike. We also found defects in
-   the reference encoder that affect lossy fidelity.
-3. **Compression ratio alone does not describe lossy fidelity.** For T.261,
-   the quantizer step fixes the error, and CR follows from the data. The
-   same recording, stored at two scalings, gave CR 3.1 and 12.1 at the same
-   step.
-4. **The waveform criterion and spike detection disagree, and that is our
-   most useful finding.** All arms are now evaluated over the full 600 s. On
-   the waveform tolerance, T.261 passes through QP 4.5 (CR 7.80) and fails
-   at QP 5.0 (CR 8.58); its best passing point therefore *exceeds*
-   WavPack's (CR 7.10) at lower waveform error.
-   On spike detection the ordering *reverses*: holding sorting accuracy at
-   the lossless level, T.261 reaches CR 6.0 where WavPack reaches CR 7.1,
-   and at matched compression T.261 yields six to seven times the spurious
-   units (+30 against +5). **Waveform-feature error did not predict
-   spike-detection outcome on this data**, so a lossy setting cannot be
-   qualified on waveform fidelity alone.
+### What we ask WG-32 to do
 
-Details, evidence and caveats follow the comments.
+1. State in A.X.1 that the Transfer Syntaxes do not constrain channel
+   grouping. We believe the normative text already permits both; only Closed
+   Issue #10 suggests otherwise (Comment 1).
+2. Convey the T.261 quantizer step, not only a compression ratio.
+   Compression ratio does not describe lossy fidelity for this codec
+   (Comment 4; answers Open Issue #21).
+3. Use a 64-bit Basic Offset Table for these Transfer Syntaxes, or require an
+   empty one. 32-bit offsets overflow after ~11 minutes of compressed data
+   (Comment 8; answers Open Issue #22).
+4. Widen `Relative Sample Times` (ggg2,eee4). As VR UL it saturates at
+   **71.6 minutes**, and 1-2 hour recordings are routine here (Comment 9).
+5. Adopt the metadata-first layout of Open Issue #12. It is the difference
+   between serving a metadata query with one small range request and reading
+   tens of gigabytes (Comment 10).
+6. State the origin of the 1024-channel limit in Table 8.3.1-1, and raise or
+   remove it if it is not a T.261 constraint (Comment 3).
+7. Confirm that the Annex E index supports bounded-time extraction of a time
+   window at 384 channels and 30 kHz, given the reference decoder's ~5x
+   real-time cost (Comment 2).
+8. Record the outcome of the patent enquiry committed to in Open Issue #3 in
+   the final text, before Letter Ballot (Comment 11).
+
+### Our most useful finding: two fidelity criteria disagree
+
+All arms below are evaluated over a full 600 s recording. On the
+waveform-feature tolerance of Buccino et al. (10 %), T.261 passes through
+QP 4.5 (CR 7.8) and fails at QP 5.0 (CR 8.6), so its best passing point
+exceeds WavPack Hybrid's (CR 7.1) at lower waveform error. On **spike
+detection** the ordering reverses: at matched compression (CR ~7.1) T.261
+yields +30 spurious units against WavPack's +5, and holding detection at the
+lossless level T.261 reaches CR 6.0 where WavPack reaches CR 7.1.
+
+**Waveform-feature error did not predict spike-detection outcome on this
+data.** A lossy setting therefore cannot be qualified on waveform fidelity
+alone, which is why we ask for the quantizer step to be conveyed (ask 2).
+
+### Supporting results
+
+T.261 compresses this data well losslessly -- median CR 3.56, tying WavPack
+and ~42 % ahead of the best general-purpose codec (`blosc-zstd`, 2.52).
+Joint-channel coding, the only configuration Closed Issue #10 admits, does
+run: it gains 3.5 %, which we measured to be mostly per-channel signalling
+overhead rather than cross-channel correlation (Comment 1). The reference
+software runs 5-50x slower than real time, decoding at ~0.2x real time
+single-threaded for lossless and lossy alike (Comment 2). CR at a fixed
+quantizer step depends on how the producer scaled the samples: one recording
+stored at two scalings gave CR 3.1 and 12.1 at the same step (Comments 4, 6).
+We also found defects in the reference encoder that affect lossy fidelity
+(Comment 7).
+
+Details, evidence and caveats follow.
 
 ## Comments
 
-### Comment 1 (technical, major): the lossless Transfer Syntax should not exclude independent-channel coding
+### Comment 1 (technical): the Transfer Syntaxes should not be read as requiring joint-channel coding
 
 **Where:** Closed Issue #10 (p. 8); A.X.1, lines 540–550.
 
@@ -99,7 +106,7 @@ microelectrode recordings, our experience was the reverse:
   from `UseLinearModel`, the block-level cross-channel reference search,
   which spans up to 255 previous channels at 384-channel grouping. With that
   option off, joint-channel coding encodes a full 600 s recording at ~1.2x
-  the independent-channel cost and **gains 3.5 % CR** (8.876 against 8.575
+  the independent-channel cost and **gains 3.5 % CR** (8.88 against 8.58
   at the same quantizer step).
 * Most of that gain is **not** cross-channel redundancy. At
   independent-channel grouping the encoder emits one header packet set per
@@ -109,23 +116,22 @@ microelectrode recordings, our experience was the reverse:
   predictor to a single tap costs about a seventh of the gain, so prediction
   contributes materially less than the container change on this hardware,
   consistent with the sampling-skew limitation below.
-* Neuropixels probes, like many high-channel-count devices, multiplex their
-  ADCs. On Neuropixels 1.0, channels fall into 12 staggered sampling
-  offsets spanning most of a sample period, although not every pair of
-  adjacent channels differs. DICOM can already record this per channel, as
-  Channel Time Skew (003A,0130).
-* The reference encoder's cross-channel predictor, however, reads the
-  neighbouring channel at the same sample index. Its only sub-sample
-  option is a single half-sample prediction filter, which cannot match 12
-  distinct offsets.
-* The effect of a fractional-sample skew grows with frequency, so it is
-  largest in the spike band. Joint coding therefore has a structural
-  handicap on this class of hardware, in addition to its cost.
+* Neuropixels probes multiplex their ADCs: on Neuropixels 1.0 the channels
+  fall into 12 staggered sampling offsets spanning most of a sample period,
+  which DICOM already records per channel as `Channel Time Skew`
+  (003A,0130). The reference encoder's cross-channel predictor reads the
+  neighbouring channel at the same sample index and offers one half-sample
+  prediction filter, which cannot match 12 distinct offsets; the resulting
+  mismatch grows with frequency and so is largest in the spike band. That is
+  consistent with our measurement above, where the cross-channel predictor
+  accounts for materially less of the joint-channel gain than the change in
+  signalling overhead.
 
 If the Transfer Syntax, or conformance to it, required joint-channel
 coding, the cost for high-channel-count microelectrode data would be ~1.2x
 the encode time for a 3.5 % ratio gain that is mostly signalling overhead --
-a poor trade, and one producers should be free to decline. We understand that the channel-group configuration is
+a poor trade, and one producers should be free to decline. We understand
+that the channel-group configuration is
 signalled in the bitstream (CGP_SPT, a required stream packet, line 557),
 so any conformant decoder handles either grouping. Excluding
 independent-channel coding therefore buys no decoder simplicity; it only
@@ -169,11 +175,7 @@ of that arm (n = 6 lossless, 29-30 lossy). At 0.21x decode, simply reading
 back one hour of one probe takes ~5 hours. Viewers, analysis software, and
 any archive that serves decompressed data all pay this cost.
 
-These figures carry caveats (see Caveats). The encoder was driven through
-files, on a host shared with other jobs, so the ratios between codecs are
-more trustworthy than the absolute values. Even so, T.261 is ~12–70x
-slower than WavPack, which compresses this data equally well, and its
-decoder runs at a fifth of real time.
+These figures carry caveats (see Caveats).
 
 Encoder presets also matter. Changing a single rate-distortion search
 parameter (`BMNumCandsFullRD` 2 → 1) cut lossy encode time by ~39 % at
@@ -188,8 +190,14 @@ decoding, which is what every reader pays.
 reference software at high channel counts and sampling rates. We also ask
 that the Supplement state that T.261 decode cost scales with channel count
 × sampling rate, so implementers of archives and viewers can plan for it.
-If parallel decoding by channel group is what makes this practical, that
-argues again for Comment 1.
+We would also ask that the Closed Issue #1 and #17 rationales be scoped to
+the modalities actually evaluated. Closed Issue #17 gives three reasons for
+excluding FLAC -- a channel limit, lossless-only operation, and uncertain
+upstream maintenance -- and already allows that FLAC "could be considered in
+future"; on our data WavPack matched T.261's lossless ratio (3.56 against
+3.56) at 12-72x the speed. We do not propose adding either codec to this
+Supplement. We ask only that the stated rationale not read as a general
+finding about waveform codecs when it rests on ECG and EEG evaluation.
 
 ### Comment 3 (technical): 1024-channel limit in Table 8.3.1-1
 
@@ -202,10 +210,10 @@ DICOM choice; the Scope (lines 107–108) says T.261 supports "large numbers
 of channels".
 
 Single recording devices already exceed 1024 channels digitized
-synchronously at one sampling rate, i.e. a single Multiplex Group. One
-example is CMOS high-density microelectrode arrays with 4096 simultaneously
-sampled electrodes. Implantable brain-computer interfaces are approaching
-and reaching this scale.
+synchronously at one sampling rate, i.e. a single Multiplex Group. CMOS
+high-density microelectrode arrays read out a 64 x 64 active-pixel grid --
+4096 electrodes -- simultaneously (Berdondini et al., *Lab Chip* 9:2644,
+2009, and the commercial arrays derived from it).
 
 Closed Issue #16 records that "WG-32 is not aware of any use cases for EEG
 nor ECG which require more than one Multiplex Group". High-density
@@ -278,7 +286,7 @@ measured value rather than a nominal estimate (lines 226–228), because
 T.261 has no nominal CR to supply. For Open Issue #23, make the step
 available as a Repository Query key alongside the CR.
 
-### Comment 5 (informative): lossy suitability evidence for extracellular recordings
+### Comment 5 (technical): lossy suitability evidence, and why a ratio is not enough
 
 **Where:** Section 8.3.1, Note, lines 424–428.
 
@@ -287,60 +295,55 @@ scope. We offer evidence in case it helps WG-32 or implementers. Setup:
 a simulated Neuropixels 1.0 recording (MEArec, 100 ground-truth units,
 600 s), sorted with Kilosort 4.
 
-| arm               |     CR | well detected | false positive | waveform p90 err | passes 10 % |
-| ----------------- | -----: | ------------: | -------------: | ---------------: | :---------: |
-| lossless baseline |  3.721 |            96 |            126 |           0.0000 |     yes     |
-| T.261 QP 1.5      |  4.270 |            94 |            129 |           0.0450 |     yes     |
-| T.261 QP 2.0      |  4.829 |            98 |            133 |           0.0440 |     yes     |
-| WavPack 3.0 bps   |  5.759 |            94 |            128 |           0.0349 |     yes     |
-| T.261 QP 3.0      |  5.989 |            98 |            138 |           0.0450 |     yes     |
-| WavPack 2.5 bps   |  6.746 |            95 |            135 |           0.0973 |     yes     |
-| WavPack 2.25 bps  |  7.101 |            97 |            131 |           0.0720 |     yes     |
-| T.261 QP 4.0      |  7.174 |            97 |            156 |           0.0503 |     yes     |
-| T.261 QP 4.5      |  7.803 |            97 |            161 |           0.0525 |     yes     |
-| T.261 QP 5.0      |  8.575 |            96 |            145 |           0.1199 |     **no**  |
-| T.261 QP 8.0      | 14.514 |            99 |            184 |           0.1355 |     **no**  |
+| arm               |     CR | false positive | waveform p90 err | passes 10 % |
+| ----------------- | -----: | -------------: | ---------------: | :---------: |
+| lossless baseline |   3.72 |            126 |            0.0 % |     yes     |
+| T.261 QP 1.5      |   4.27 |            129 |            4.5 % |     yes     |
+| T.261 QP 2.0      |   4.83 |            133 |            4.4 % |     yes     |
+| WavPack 3.0 bps   |   5.76 |            128 |            3.5 % |     yes     |
+| T.261 QP 3.0      |   5.99 |            138 |            4.5 % |     yes     |
+| WavPack 2.5 bps   |   6.75 |            135 |            9.7 % |     yes     |
+| WavPack 2.25 bps  |   7.10 |            131 |            7.2 % |     yes     |
+| T.261 QP 4.0      |   7.17 |            156 |            5.0 % |     yes     |
+| T.261 QP 4.5      |   7.80 |            161 |            5.3 % |     yes     |
+| T.261 QP 5.0      |   8.58 |            145 |       **12.0 %** |   **no**    |
+| T.261 QP 8.0      |  14.51 |            184 |       **13.6 %** |   **no**    |
 
-Every row is the full 600 s recording. Lossless controls (three unrelated
-codecs) all give exactly 0.0000, so the measurement adds no error of its
-own; bit truncation, which the source paper rejects, fails progressively up
-to 22.5.
+Every row is the full 600 s recording. "Waveform p90 err" is the 90th
+percentile over units of the relative error in spike-waveform features,
+computed from ground-truth spike times so no sorter is involved, against the
+10 % tolerance of Buccino et al. (Fig. 14). Well-detected unit counts ranged
+94-99 across every arm including lossless and separated none of them, so we
+omit the column. Three unrelated lossless codecs all give exactly 0.0 %, so
+the measurement adds no error of its own; bit truncation, which the source
+paper rejects, fails progressively, reaching 22x the tolerance at 7-bit
+truncation.
 
-"Waveform p90 err" is the 90th percentile, over units, of the relative
-error in spike-waveform features. We apply the 10 % tolerance of Buccino et
-al. (Fig. 14). It is computed from ground-truth spike times, so no sorter
-is involved. Every arm is evaluated over the full 600 s recording.
+**The two criteria disagree, and that is our central finding.** On the
+waveform tolerance T.261 passes through QP 4.5 (CR 7.80) and fails at QP 5.0
+(CR 8.58, on peak-to-valley at 60 um), so its best passing point exceeds
+WavPack's (CR 7.10) at lower waveform error. On spike detection the ordering
+reverses: at matched compression the excess over lossless is +30 for T.261
+(QP 4.0, CR 7.17) against +5 for WavPack (CR 7.10) -- 25 units, outside the
+~17-unit bound one run per setting can resolve, and the only false-positive
+difference in our sweep that exceeds it. Holding detection at the lossless
+level, T.261 reaches CR 6.0 where WavPack reaches CR 7.1.
 
-On the waveform criterion T.261 passes through QP 4.5 (CR 7.80, p90 5.3 %)
-and fails at QP 5.0 (CR 8.58, 12.0 %, on peak-to-valley at 60 µm). Its best
-passing point therefore exceeds WavPack's (CR 7.10, 7.2 %) at lower waveform
-error.
+So T.261 preserves the average spike waveform better than WavPack at matched
+rate while handing the detector six times as many spurious units. A lossy
+setting cannot be qualified on waveform fidelity alone -- which is the
+substance of Comment 4's ask.
 
-On spike detection the ordering reverses. Holding false positives at the
-lossless level, within the ~17-unit bound one run per setting can resolve,
-T.261 reaches CR 6.0 (QP 3.0, +12) where WavPack reaches CR 7.1 (2.25 bps,
-+5). At matched compression the gap is +30 for T.261 (QP 4.0, CR 7.17)
-against +5 for WavPack (CR 7.10) -- 25 units, outside that bound and
-therefore reportable, unlike the finer orderings within either ladder.
+One caution on attributing false-positive counts: correcting the encoder
+defect of Comment 7 *raised* T.261's count at QP 5.0 from 145 to 167 while
+*improving* reconstruction error. False positives were not a monotone
+function of fidelity anywhere in our sweep, so differences near the ~17-unit
+bound should not be read as rankings.
 
-**The two criteria disagree**: T.261 preserves the average spike waveform
-better than WavPack at matched rate while handing the detector several times
-as many spurious units. We think this is the most useful thing we can report
-to WG-32, and it is why Comment 4 asks for the quantizer step to be
-conveyed: a lossy setting cannot be qualified on waveform fidelity alone.
-
-One caution on attributing the false-positive counts. Correcting the
-encoder defect of Comment 7 *raised* T.261's count at QP 5.0 from 145 to
-167, while *improving* reconstruction error. False positives were not a
-monotone function of fidelity anywhere in our sweep, so single-run
-differences near the ~17-unit bound should not be read as rankings.
-
-The practical lesson for this modality is to choose the quantizer by its
-effect on spike detection, not by CR, which again supports Comment 4.
-
-**Proposed solution.** No normative change. Optionally, add to the Note
-that the suitability of a given lossy setting depends on the downstream
-analysis and should be established per modality.
+**Proposed solution.** Add to the Note that the suitability of a lossy
+setting depends on the downstream analysis and should be established per
+modality. We propose no other normative change here; the normative ask this
+evidence supports is Comment 4's.
 
 ### Comment 6 (technical): integer scale factors defeat lossless compression; guidance for producers
 
@@ -396,26 +399,19 @@ inherit:
   encoded as a single stream would have only one. Mirror extension, or
   segment lengths that are multiples of the block size, removes the
   effect.
-* **A per-channel encoder control acts globally.** With independent
-  channel groups, `ChannelDistortionScaleFactor` looks up the per-channel
-  weight by the channel's index within its group. That index is always 0,
-  so every channel receives channel 0's weight.
-* **Presets.** `combinedPresetEMG_IndepChannel.cfg` is byte-identical to
-  the EEG preset. Several configuration keys in the shipped presets have
-  no effect in the configurations that set them.
+* Two further defects, reported for completeness: a per-channel distortion
+  control is indexed so that every channel receives channel 0's value, and
+  `combinedPresetEMG_IndepChannel.cfg` is byte-identical to the EEG preset,
+  so the shipped presets do not in fact differ by modality. Details are in
+  the tool repository.
 
-None of these are bitstream issues, and all are fixable in the encoder.
-But the first one arises whenever data are encoded in segments of arbitrary
-length, as archives commonly chunk data, and it makes the lossy error
-non-uniform in time. That is a further reason to carry a
-maximum-error indicator (Comment 4).
 
 **Proposed solution.** No change to the Supplement text. We ask WG-32 to
 forward these to the reference-software maintainers, and to add an
 informative note that encoders should avoid replicate-padding a final
 partial block. We can provide the measurements and reproducing scripts.
 
-### Comment 8 (technical): stream sizes exceed 32-bit offsets within minutes
+### Comment 8 (technical, major): stream sizes exceed 32-bit offsets within minutes
 
 **Where:** A.X, lines 528–535 (Basic Offset Table); Closed Issue #15
 (p. 8); Closed Issue #18 (p. 9); Open Issue #22 (p. 6).
@@ -450,7 +446,7 @@ Comments 1 and 2 more pressing.
   time range of a waveform, analogous to frame retrieval, would be widely
   used for this data.
 
-### Comment 8b (technical, major): Relative Sample Times overflows at 71.6 minutes
+### Comment 9 (technical, major): Relative Sample Times overflows at 71.6 minutes
 
 **Where:** `Multiplex Group Sample Times Sequence` (ggg2,eee2) and
 `Relative Sample Times` (ggg2,eee4).
@@ -481,7 +477,7 @@ Separately, state how `Multiplex Group Sample Times Sequence` relates to
 `Channel Time Skew` (003A,0130) for devices whose channels are not
 simultaneously sampled.
 
-### Comment 8c (general): answer to Open Issue #12 -- metadata-first layout helps archives
+### Comment 10 (general): answer to Open Issue #12 -- metadata-first layout helps archives
 
 **Where:** Open Issue #12.
 
@@ -501,28 +497,7 @@ collection is practical.
 
 **Proposed solution.** Adopt the layout described in Open Issue #12.
 
-### Comment 9 (general): rationale for excluding other codecs should be scoped to the modalities evaluated
-
-**Where:** Closed Issue #1 (p. 7); Closed Issue #17 (p. 9).
-
-**Comment.** Closed Issue #1 states that standardized audio codecs "did not
-produce a sufficient result". On microelectrode data, WavPack, an open
-audio codec, matched T.261 lossless (CR 3.56 vs 3.56). It was also about
-12–70x faster (Comment 2). It is the codec Buccino et al. identified as
-the best-performing for this modality.
-
-FLAC reached only 2.53 here, so we do not argue for FLAC on merit. However,
-the stated reason for not evaluating it ("only supports up to 8 channels")
-is a per-stream limit. It does not preclude coding a Multiplex Group as
-several streams.
-
-**Proposed solution.** Scope the answer to Closed Issue #1 to the
-modalities actually evaluated, and publish or cite that evaluation. Revise
-the FLAC rationale in Closed Issue #17 accordingly. We do not propose
-adding either codec to this Supplement. We only ask that the record not
-imply evidence that does not extend to all waveform modalities.
-
-### Comment 10 (general): patent status
+### Comment 11 (general): patent status
 
 **Where:** Open Issue #3 (p. 6).
 
@@ -536,7 +511,7 @@ freely redistributed.
 from the T.261 contributors (or confirmation that none are required), and
 record the outcome in the Supplement.
 
-### Comment 11 (editorial)
+### Comment 12 (editorial)
 
 **Where and proposed correction:**
 
@@ -549,24 +524,17 @@ record the outcome in the Supplement.
 
 ## Evidence
 
-All numbers above come from an open, reproducible benchmark, except where
-marked preliminary:
+All numbers above come from an open, reproducible benchmark:
 
-* Tool: [dandi/compression-comparisons](https://github.com/dandi/compression-comparisons).
-  The joint-channel timeout is recorded there, in `DEPLOY.md` ("Known scale
-  walls") and `.specify/specs/results-2026-08-19-CSHZAD026.md`.
-* Study: [dandi/compression-comparisons-t261-study](https://github.com/dandi/compression-comparisons-t261-study),
-  a DataLad dataset with a `datalad run` record for every condition. Reports
-  are in `derivatives/reports-2026-08-29/` and, for the full reproduction,
-  `derivatives/reports-2026-09-23/full-matrix.md`. Per-condition T.261
-  metrics are in `derivatives/compbench-2026-08-25-t261-vs-paper-codecs/`.
-* Encoder analyses (segment-end defect, preset search, lattice audit) are in
-  the tool repository's `.specify/specs/t261-profile-design-plan.md`, which
-  also records the joint-channel measurement, the 600 s waveform table for
-  all 17 arms, and every refuted hypothesis with its mechanism.
-* Per-arm 600 s waveform data:
-  `.specify/specs/rung0-data/fig14-600s-all.json`. Joint-channel and
-  QP 4.0/4.5 sorting metrics are alongside it in the same directory.
+* Tool: [dandi/compression-comparisons](https://github.com/dandi/compression-comparisons)
+  -- the benchmark, the encoder analyses, and every refuted hypothesis with
+  its mechanism.
+* Study: [dandi/compression-comparisons-t261-study](https://github.com/dandi/compression-comparisons-t261-study)
+  -- a DataLad dataset with a `datalad run` record for every condition, the
+  per-condition metrics, and the reports behind the tables above. The full
+  reproduction check is in `derivatives/reports-2026-09-23/full-matrix.md`;
+  the 600 s waveform and sorting data are in the tool repository's
+  `.specify/specs/rung0-data/`.
 
 **Data.**
 
@@ -595,16 +563,18 @@ stock EEG presets:
   obtained with 0.1.3. At matched CR the two versions are
   rate-distortion equivalent (median +1.2 %).
 
-**Lossless compression (median CR over the six inputs).**
+**Lossless compression (median CR over the six inputs).** One lossless cell
+per input; the study's committed table reports 3.595 for WavPack because it
+includes a second bit-exact cell for one input.
 
 | codec      | median CR | range       |
 | ---------- | --------: | ----------- |
-| T.261      |     3.563 | 2.01 – 3.80 |
-| WavPack    |     3.557 | 2.00 – 3.67 |
-| FLAC       |     2.534 | 1.91 – 3.44 |
-| blosc-zstd |     2.516 | 2.04 – 3.17 |
-| lzma       |     2.476 | 2.08 – 2.83 |
-| zstd       |     2.346 | 1.92 – 2.80 |
+| T.261      |      3.56 | 2.01 – 3.80 |
+| WavPack    |      3.56 | 2.00 – 3.67 |
+| FLAC       |      2.53 | 1.91 – 3.44 |
+| blosc-zstd |      2.52 | 2.04 – 3.17 |
+| lzma       |      2.48 | 2.08 – 2.83 |
+| zstd       |      2.35 | 1.92 – 2.80 |
 
 ## Caveats
 
@@ -620,11 +590,9 @@ stock EEG presets:
 * **All T.261 results include the segment-end defect of Comment 7.**
   Removing it changes CR by −0.1 %; its effect on the sorting results is
   described in Comment 5.
-* **The 600 s waveform verdicts are final, and they supersede our 100 s
-  ones.** All 17 arms are evaluated over the full 600 s; QP 5.0's failure is
-  confirmed by two independent runs. Where a 100 s figure differs, the 600 s
-  one is correct: 6 of 10 arms moved enough to matter, and QP 5.0 crossed
-  the tolerance. Per-arm data are committed (see Evidence).
+* **All waveform and sorting verdicts are measured over the full 600 s**, and
+  QP 5.0's failure is confirmed by two independent runs. Per-arm data are
+  committed (see Evidence).
 * **MEArec is probably a favourable substrate for lossy codecs.** We
   expect more of its power to lie above 6 kHz than in real Neuropixels data,
   which would make real-recording sorting less forgiving, but we have not
@@ -634,7 +602,7 @@ stock EEG presets:
   shared with other benchmark jobs. The general-purpose codecs ran at high
   levels (`zstd` 22, `lzma` 9), which is why they are slow too. An
   in-process build would be faster, but we do not expect it to close a
-  12–70x gap to WavPack.
+  12–72x gap to WavPack.
 * **Joint-channel coding has now been run to completion** on a full 600 s
   384-channel recording, at ~1.2x the independent-channel cost, once the
   block-level cross-channel search was disabled. That measurement is on the
