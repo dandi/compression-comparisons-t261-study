@@ -128,3 +128,27 @@ The environment must be installed *after* checking out the tool commit you
 intend to run: the install is non-editable, so the venv holds a copy. A stale
 venv silently runs different code than the commit the dataset records — which
 happened once and is what the `run_sweep.sh` pin guard now catches.
+
+## AI assistance
+
+The tooling, the analysis scripts and the written reports in this repository
+were produced with the assistance of Claude Code (Anthropic), under the
+author's direction and review. Models used, as recorded in the per-commit
+`Co-Authored-By` trailers:
+
+| model           | commits | dates                    |
+| --------------- | ------: | ------------------------ |
+| Claude Opus 4.7 |      29 | 2026-08-17 to 2026-08-20 |
+| Claude Opus 5   |     113 | 2026-08-20 to 2026-11-04 |
+| Claude Opus 5.5 |       4 | 2026-09-30               |
+
+Counts are across this repository and the study dataset together: 146 of the
+275 authored commits carry such a trailer. The Claude Code version appears in
+the earliest trailers (2.1.234) and was 2.1.318 most recently; intermediate
+versions were not recorded.
+
+Quantitative claims derive from recorded computation rather than from model
+output: each measurement cell carries its own `datalad run` record naming the
+tool commit, input checksums and command line, and each sweep is re-runnable
+from the pinned tool commit. The author has reviewed the claims and is
+responsible for them.

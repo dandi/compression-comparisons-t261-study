@@ -1,11 +1,8 @@
 # Public comment on DICOM Supplement 253 (Waveform Compression)
 
-**Draft — not yet submitted.** Tracks
-[dandi/compression-comparisons-t261-study#1](https://github.com/dandi/compression-comparisons-t261-study/issues/1).
-Due 2026-11-04, 23:59 US Eastern, to Shayna Knazik <sknazik@dicomstandard.org>.
-
-* **Document:** Supplement 253: Waveform Compression, Version 09, 2026-09-18,
-  Public Comment (`sup253_pc_WaveformCompressions.pdf`)
+* **Document:** Supplement 253: Waveform Compression, Version 09,
+  2026-09-18, Public Comment
+  ([`sup253_pc_WaveformCompressions.pdf`](https://www.dicomstandard.org/docs/librariesprovider2/default-document-library/sup253_pc_waveformcompressions_pdf.pdf))
 * **Commenter:** Yaroslav O. Halchenko, Dartmouth College; DANDI Archive
   (<yaroslav.o.halchenko@dartmouth.edu>)
 
@@ -15,17 +12,17 @@ carry no line numbers, so those are cited by issue number.
 
 ## Summary
 
-We run the DANDI Archive, the NIH BRAIN Initiative archive for
-neurophysiology. It holds a large and growing volume of extracellular
-microelectrode recordings: ~30 kHz on hundreds of channels, 23 MB/s or
-~83 GB/hour from a single Neuropixels probe. That is the far end of the
-envelope this Supplement describes, and it is also clinical data --
-intraoperative microelectrode recording during deep brain stimulation
-surgery, and intracortical brain-computer interface trials.
+I am a Co-PI of the [DANDI Archive](https://dandiarchive.org/), the NIH BRAIN
+Initiative archive for neurophysiology. It holds a large and growing volume
+of extracellular microelectrode recordings (e.g., from Neuropixels): ~30 kHz
+on hundreds of channels, 23 MB/s or ~83 GB/hour from a single probe. These
+are the far end of the envelope this Supplement describes, and they are also
+clinical data -- intraoperative microelectrode recording during deep brain
+stimulation surgery, and intracortical brain-computer interface trials.
 
-We welcome a standardized, lossless-capable waveform codec in DICOM. We
-benchmarked T.261 independently on this class of data, following the
-comparison set and protocol of Buccino et al. 2023
+I welcome a standardized, lossless-capable waveform codec in DICOM.
+Therefore I have benchmarked T.261 on the class of data we carry in DANDI,
+following the comparison set and protocol of Buccino et al. 2023
 ([10.1088/1741-2552/acf5a4](https://doi.org/10.1088/1741-2552/acf5a4)), whose
 lossless results we reproduced first as a check (see Evidence).
 
@@ -512,15 +509,21 @@ record the outcome in the Supplement.
 
 All numbers above come from an open, reproducible benchmark:
 
-* Tool: [dandi/compression-comparisons](https://github.com/dandi/compression-comparisons)
-  -- the benchmark, the encoder analyses, and every refuted hypothesis with
-  its mechanism.
-* Study: [dandi/compression-comparisons-t261-study](https://github.com/dandi/compression-comparisons-t261-study)
-  -- a DataLad dataset with a `datalad run` record for every condition, the
-  per-condition metrics, and the reports behind the tables above. The full
-  reproduction check is in `derivatives/reports-2026-09-23/full-matrix.md`;
-  the 600 s waveform and sorting data are in the tool repository's
-  `.specify/specs/rung0-data/`.
+* Tool: [dandi/compression-comparisons](https://github.com/dandi/compression-comparisons) -- the benchmark, the
+  encoder analyses, and every refuted hypothesis with its mechanism.
+* Study: [dandi/compression-comparisons-t261-study](https://github.com/dandi/compression-comparisons-t261-study) -- a DataLad
+  dataset with a `datalad run` record for every condition, the per-condition
+  metrics, and the reports behind the tables above.
+
+Permanent links to the specific results each claim rests on, pinned to the
+commit that produced them:
+
+| claim                                   | artefact                                                                                                                                                                                       |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Buccino et al. lossless reproduction    | [`reports-2026-09-23/full-matrix.md`](https://github.com/dandi/compression-comparisons-t261-study/blob/99608191befa4bb5208548f7256476cf1bfe9bed/derivatives/reports-2026-09-23/full-matrix.md) |
+| 600 s waveform + sorting, all arms      | [`.specify/specs/rung0-data/`](https://github.com/dandi/compression-comparisons/tree/28aefdaa60304dbfb8953f7f7353cfc8e65031b3/.specify/specs/rung0-data)                                       |
+| Fig. 14 p90 at QP 4.0 / 4.5 (Comment 5) | [`t261-qp-gap-fig14.json`](https://github.com/dandi/compression-comparisons/blob/28aefdaa60304dbfb8953f7f7353cfc8e65031b3/.specify/specs/rung0-data/t261-qp-gap-fig14.json)                    |
+| joint-channel configuration (Comment 1) | [`configs/bwc-cfg/r2-joint.cfg`](https://github.com/dandi/compression-comparisons/blob/e56093f08ce7515111683d2615401516ead6e97b/configs/bwc-cfg/r2-joint.cfg)                                  |
 
 **Data.**
 
@@ -599,3 +602,28 @@ includes a second bit-exact cell for one input.
 * **We used the reference encoder's stock EEG presets.** Presets tuned for
   30 kHz microelectrode data might do better, and we would welcome
   guidance.
+
+## AI assistance and attribution
+
+The benchmark tooling, the analysis scripts and the drafting of this comment
+were produced with the assistance of Claude Code (Anthropic), under the
+commenter's direction and review. Models used, as recorded in the per-commit
+`Co-Authored-By` trailers of both repositories:
+
+| model                 | commits | dates                     |
+| --------------------- | ------: | ------------------------- |
+| Claude Opus 4.7       |      29 | 2026-08-17 to 2026-08-20  |
+| Claude Opus 5         |     113 | 2026-08-20 to 2026-11-04  |
+| Claude Opus 5.5       |       4 | 2026-09-30                |
+
+146 of the 275 authored commits across the two repositories carry such a
+trailer. The Claude Code version is recorded in the earliest trailers
+(2.1.234) and was 2.1.318 at the time of submission; intermediate versions
+were not recorded.
+
+Every quantitative claim in this comment derives from recorded computation
+rather than from model output. Each measurement cell carries its own
+`datalad run` record naming the tool commit, input checksums and command
+line -- 1216 such records across all sweeps -- and each sweep is re-runnable
+from the pinned tool commit. The commenter has reviewed the claims made here
+and is responsible for them.

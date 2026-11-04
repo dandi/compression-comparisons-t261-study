@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Pre-send checks on the Supplement 253 public comment.
+
+Three failure modes have actually bitten this document, so each gets a
+check: ragged tables (unreadable in a terminal diff, which is where this
+file is reviewed), leftover drafting placeholders, and internal
+cross-references to comment numbers that no longer exist after a renumber.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+PLACEHOLDER = re.compile(r"\bTBD\b|\bTODO\b|\bFIXME\b|\bXXX\b|<fill|\?\?\?")
+
+
+def table_blocks(lines: list[str]) -> list[tuple[int, list[str]]]:
+    blocks, i = [], 0
+    while i < len(lines):
+        if lines[i].lstrip().startswith("|"):
+            start, blk = i, []
+            while i < len(lines) and lines[i].lstrip().startswith("|"):
+                blk.append(lines[i])
+                i += 1
+            blocks.append((start + 1, blk))
+        else:
+            i += 1
+    return blocks
+
+
+def main(path: str) -> int:
+    text = Path(path).read_text()
+    lines = text.splitlines()
+    problems: list[str] = []
+
+    for lineno, blk in table_blocks(lines):
+        widths = {len(row) for row in blk}
+        if len(widths) > 1:
+            problems.append(
+                f"{path}:{lineno}: table columns not space-padded to equal "
+                f"width (row widths {sorted(widths)}); see CLAUDE.md"
+            )
+
+    for n, line in enumerate(lines, 1):
+        if m := PLACEHOLDER.search(line):
+            problems.append(f"{path}:{n}: unresolved placeholder {m.group(0)!r}")
+
+    # Every "(Comment N)" reference must point at a heading that exists.
+    defined = {
+        int(m.group(1))
+        for m in re.finditer(r"^### Comment (\d+)", text, re.MULTILINE)
+    }
+    for n, line in enumerate(lines, 1):
+        for m in re.finditer(r"Comment (\d+)", line):
+            if (num := int(m.group(1))) not in defined:
+                problems.append(
+                    f"{path}:{n}: reference to Comment {num}, which has no heading"
+                )
+
+    if problems:
+        print("\n".join(problems), file=sys.stderr)
+        print(f"\n{len(problems)} problem(s)", file=sys.stderr)
+        return 1
+
+    print(
+        f"  {path}: OK -- {len(lines)} lines, "
+        f"{len(table_blocks(lines))} tables, comments 1-{max(defined)}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "docs/dicom-sup253-comments.md"))

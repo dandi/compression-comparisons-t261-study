@@ -1,0 +1,126 @@
+/* Print stylesheet for the DICOM Supplement 253 public comment.
+ *
+ * Targets WeasyPrint. The document is read as a PDF attachment by WG-32
+ * members, so: wide margins for annotation, tables that never overflow the
+ * text block, and no page break between a heading and its first line. */
+
+@page {
+    size: letter;
+    margin: 22mm 20mm 20mm 20mm;
+    @bottom-center {
+        content: counter(page) " / " counter(pages);
+        font: 8pt "DejaVu Serif", serif;
+        color: #555;
+    }
+    @top-right {
+        content: "DICOM Sup 253 public comment — Halchenko";
+        font: 8pt "DejaVu Serif", serif;
+        color: #777;
+    }
+}
+
+html { font-size: 10.5pt; }
+
+body {
+    font-family: "DejaVu Serif", Georgia, serif;
+    line-height: 1.42;
+    color: #111;
+    hyphens: none;
+}
+
+h1 {
+    font-size: 17pt;
+    line-height: 1.25;
+    margin: 0 0 1.2em 0;
+    padding-bottom: .35em;
+    border-bottom: 1.5pt solid #333;
+}
+
+h2 {
+    font-size: 13pt;
+    margin: 1.9em 0 .6em 0;
+    padding-bottom: .2em;
+    border-bottom: .5pt solid #bbb;
+    break-after: avoid;
+    break-before: auto;
+}
+
+h3 {
+    font-size: 11.2pt;
+    margin: 1.5em 0 .5em 0;
+    break-after: avoid;
+}
+
+/* Each numbered comment starts a fresh page: WG-32 resolves them one at a
+ * time, and a comment split across a page boundary is harder to act on. */
+h3[id^="comment-"] { break-before: page; }
+
+p, li { orphans: 2; widows: 2; }
+
+code, pre, tt {
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: .85em;
+}
+
+code { background: #f3f3f3; padding: .05em .25em; border-radius: 2px; }
+
+pre {
+    background: #f6f6f6;
+    border-left: 2pt solid #ccc;
+    padding: .5em .7em;
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
+    break-inside: avoid;
+}
+
+/* Tables carry the quantitative claims; they must stay on one page and must
+ * not spill past the text block. */
+table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: .9em 0;
+    font-size: 9pt;
+    break-inside: avoid;
+}
+
+th, td {
+    border: .5pt solid #aaa;
+    padding: .26em .5em;
+    text-align: left;
+    vertical-align: top;
+}
+
+th { background: #ececec; font-weight: bold; }
+tbody tr:nth-child(even) { background: #fafafa; }
+
+/* markdown_py's `tables` extension carries the separator row's alignment
+ * through as an inline `style="text-align: ..."` on each cell, so numeric
+ * columns line up without a rule here. The attribute form is kept only as a
+ * fallback for renderers that emit the older align="" markup. */
+td[align="right"],  th[align="right"]  { text-align: right; }
+td[align="center"], th[align="center"] { text-align: center; }
+
+blockquote {
+    margin: .9em 0 .9em 1.2em;
+    padding-left: .8em;
+    border-left: 2pt solid #ccc;
+    color: #333;
+}
+
+a { color: #14459b; text-decoration: none; }
+
+/* A PDF reader cannot follow a link by hovering it, so print the target of
+ * external links inline. Internal anchors and autolinked bare URLs are
+ * excluded: the first have no useful target, the second would be doubled. */
+a[href^="http"]:not(.bare)::after {
+    content: " <" attr(href) ">";
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: .72em;
+    color: #555;
+    word-break: break-all;
+}
+
+ul, ol { padding-left: 1.5em; }
+li { margin: .22em 0; }
+
+hr { border: none; border-top: .5pt solid #bbb; margin: 1.6em 0; }
