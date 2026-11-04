@@ -44,6 +44,12 @@ $(HTML): $(MD)
 	$(MARKDOWN) $(MDEXT) $< >> $@
 	@printf '%s\n' '</body></html>' >> $@
 
+# WeasyPrint 70 embeds no creation timestamp, so this output is byte-stable
+# for a given input and renderer version -- verified by rendering twice and
+# comparing checksums, and by varying SOURCE_DATE_EPOCH, which changes
+# nothing. That is what makes the `datalad run` record for the PDF checkable:
+# re-running the recorded command reproduces the same file, not merely an
+# equivalent one. A renderer upgrade may break this; re-check if it matters.
 $(PDF): $(HTML) $(CSS)
 	@command -v $(WEASYPRINT) >/dev/null || { \
 	    echo "$(WEASYPRINT) not found: uv tool install weasyprint" >&2; exit 1; }

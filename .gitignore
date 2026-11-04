@@ -7,10 +7,8 @@
 .partial-reports/
 # guard installed 2026-08-25
 
-# Build products of `make comment`. Both are reproducible from the committed
-# .md + report.css + Makefile, and this dataset's .gitattributes routes every
-# binary to the annex, so committing the PDF would mean an annex add rather
-# than a plain commit. To record the exact artefact that was sent:
-#   datalad save -m 'record the submitted PDF' docs/dicom-sup253-comments.pdf
+# Intermediate of `make comment`. The PDF is NOT ignored -- it is the artefact
+# sent to WG-32, and it is recorded with a `datalad run` provenance record
+# (annexed, per this dataset's .gitattributes binary rule). The HTML is a pure
+# build step with nothing to record.
 docs/dicom-sup253-comments.html
-docs/dicom-sup253-comments.pdf
