@@ -20,35 +20,41 @@ following the comparison set and protocol of Buccino et al. 2023
 (doi:10.1088/1741-2552/acf5a4), whose lossless results we reproduced first
 as a check.
 
-The attached report contains twelve comments, eight of which ask for a
-specific change. In brief, the eight asks are:
+The attached report contains twelve comments. Eight are the principal
+asks; the others propose informative notes, a referral to the
+reference-software maintainers, and four editorial corrections. In brief,
+the eight are:
 
   1. State in A.X.1 that the Transfer Syntaxes do not constrain channel
-     grouping.
+     grouping (Comment 1).
   2. Convey the T.261 quantizer step, not only a compression ratio
-     (answers Open Issue #21).
+     (Comment 4; answers Open Issue #21).
   3. Use a 64-bit Basic Offset Table for these Transfer Syntaxes, or
      require an empty one -- 32-bit offsets overflow after ~11 minutes
-     of compressed data (answers Open Issue #22).
+     of compressed data (Comment 8; Closed Issues #15 and #18).
   4. Widen Relative Sample Times (ggg2,eee4); as VR UL it saturates at
-     71.6 minutes.
-  5. Adopt the metadata-first layout of Open Issue #12.
+     71.6 minutes (Comment 9).
+  5. Adopt the metadata-first layout of Open Issue #12, which WG-06
+     already favours (Comment 10).
   6. State the origin of the 1024-channel limit in Table 8.3.1-1, and
-     raise or remove it if it is not a T.261 constraint.
-  7. Confirm that the Annex E index supports bounded-time extraction of a
-     time window at 384 channels and 30 kHz.
+     raise or remove it if it is not a T.261 constraint (Comment 3).
+  7. Publish throughput figures for the reference software at high channel
+     counts and sampling rates, and state that decode cost scales with
+     channel count x sampling rate (Comment 2).
   8. Record the outcome of the patent enquiry of Open Issue #3 in the
-     final text, before Letter Ballot.
+     final text, before Letter Ballot (Comment 11).
 
-The finding I would most like WG-32 to see is in Comment 5: on our data the
-two obvious ways to qualify a lossy setting disagree with each other. At
-matched compression, T.261 preserves the average spike waveform better than
-WavPack Hybrid while producing six times as many spurious units from the
-downstream spike sorter. A lossy setting therefore cannot be qualified on
+The finding I would most like WG-32 to see is in Comment 5: on one
+simulated Neuropixels recording with ground truth, the two obvious ways to
+qualify a lossy setting disagree with each other. At matched compression,
+T.261 preserves the average spike waveform better than WavPack Hybrid while
+adding six times as many spurious units above the lossless baseline (+30
+against +5, on a baseline of 126 units). A lossy setting therefore cannot be qualified on
 waveform fidelity alone, which is what Comment 4's ask follows from.
 
 Every number in the report comes from recorded, re-runnable computation; the
-report links each claim to the specific result and the commit that produced
+report links the load-bearing claims to the specific result and the
+commit that produced
 it. The benchmark and the data are public:
 
   https://github.com/dandi/compression-comparisons

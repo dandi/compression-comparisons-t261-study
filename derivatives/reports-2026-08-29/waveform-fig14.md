@@ -1,5 +1,13 @@
 # Waveform-feature errors — Buccino et al. Fig 14 criterion
 
+> **Superseded on the headline verdict.** This report is the **100 s slice**,
+> where T.261 QP 5.0 passes the 10 % line at p90 0.0853. Recomputed over the
+> full 600 s it **fails** at p90 0.1199, on peak-to-valley at 60 um. The
+> conclusion below that QP 5.0 "is the highest-compression arm that passes"
+> is therefore reversed. Per-arm 600 s values:
+> `.specify/specs/rung0-data/fig14-600s-all.json` in the tool repository.
+> The per-arm numbers in this report remain correct *for the 100 s slice*.
+
 MEArec NP1, 100 s slice, **all 100 ground-truth units**. No sorter is
 involved: the ground-truth spike trains are applied to both the original
 and the lossy recording, so the units are identical by construction and

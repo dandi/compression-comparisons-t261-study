@@ -139,13 +139,14 @@ author's direction and review. Models used, as recorded in the per-commit
 | model           | commits | dates                    |
 | --------------- | ------: | ------------------------ |
 | Claude Opus 4.7 |      29 | 2026-08-17 to 2026-08-20 |
-| Claude Opus 5   |     113 | 2026-08-20 to 2026-11-04 |
+| Claude Opus 5   |     116 | 2026-08-20 to 2026-11-04 |
 | Claude Opus 5.5 |       4 | 2026-09-30               |
 
-Counts are across this repository and the study dataset together: 146 of the
-275 authored commits carry such a trailer. The Claude Code version appears in
-the earliest trailers (2.1.234) and was 2.1.318 most recently; intermediate
-versions were not recorded.
+Counts are across this repository and the study dataset together: 149 of the
+187 authored commits carry such a trailer, counting the 1216 `datalad run`
+records in the study dataset as machine-generated rather than authored.
+Claude Code versions appear in the commit bodies as 2.1.234, 2.1.239 and
+2.1.318; only 2.1.234 reached a trailer.
 
 Quantitative claims derive from recorded computation rather than from model
 output: each measurement cell carries its own `datalad run` record naming the

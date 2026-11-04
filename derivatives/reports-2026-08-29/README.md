@@ -1,5 +1,12 @@
 # Results, 2026-08-29
 
+> **One headline here is superseded.** `waveform-fig14.md` is a 100 s slice;
+> at the full 600 s T.261 QP 5.0 fails the 10 % waveform line rather than
+> passing it, which reverses the "genuine trade, not a winner" framing in
+> T.261's favour on rate and against it on waveform fidelity. See the notice
+> at the top of that report. The sorting and compression reports are
+> unaffected.
+
 Four reports from three completed sweeps. Each states its own conditions and
 caveats; this is the map.
 
