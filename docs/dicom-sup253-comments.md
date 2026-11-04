@@ -21,10 +21,13 @@ clinical data -- intraoperative microelectrode recording during deep brain
 stimulation surgery, and intracortical brain-computer interface trials.
 
 I welcome a standardized, lossless-capable waveform codec in DICOM.
-Therefore I have benchmarked T.261 on the class of data we carry in DANDI,
+Therefore I have benchmarked T.261 [T.261] on the class of data we carry in
+DANDI,
 following the comparison set and protocol of Buccino et al. 2023
-([10.1088/1741-2552/acf5a4](https://doi.org/10.1088/1741-2552/acf5a4)), whose
-lossless results we reproduced first as a check (see Evidence).
+([10.1088/1741-2552/acf5a4](https://doi.org/10.1088/1741-2552/acf5a4))
+[Buccino 2023], whose lossless results we reproduced first as a check (see
+Evidence). All external software and hardware referenced here is listed with
+a resolvable DOI or URL under References.
 
 ### What we ask WG-32 to do
 
@@ -216,9 +219,11 @@ of channels".
 
 Single recording devices already exceed 1024 channels digitized
 synchronously at one sampling rate, i.e. a single Multiplex Group. CMOS
-high-density microelectrode arrays read out a 64 x 64 active-pixel grid --
-4096 electrodes -- simultaneously (Berdondini et al., *Lab Chip* 9:2644,
-2009, and the commercial arrays derived from it).
+high-density microelectrode arrays read out a 64 x 64 grid -- 4096
+microelectrodes -- as a whole array, at 7.8 kHz per electrode [HD-MEA],
+and commercial arrays derive from that design. The rate is modest beside
+Neuropixels, but
+the channel count is four times the cap.
 
 Closed Issue #16 records that "WG-32 is not aware of any use cases for EEG
 nor ECG which require more than one Multiplex Group". High-density
@@ -299,7 +304,7 @@ available as a Repository Query key alongside the CR.
 **Comment.** We agree that clinical acceptability is out of the Standard's
 scope. We offer evidence in case it helps WG-32 or implementers. Setup:
 a simulated Neuropixels 1.0 recording (MEArec, 100 ground-truth units,
-600 s), sorted with Kilosort 4.
+600 s), sorted with Kilosort 4 [Kilosort4].
 
 | arm               |     CR | false positive | waveform p90 err | passes 10 % |
 | ----------------- | -----: | -------------: | ---------------: | :---------: |
@@ -319,7 +324,9 @@ a simulated Neuropixels 1.0 recording (MEArec, 100 ground-truth units,
 Every row is the full 600 s recording. "Waveform p90 err" is the 90th
 percentile over units of the relative error in spike-waveform features,
 taken for the worst of six feature-and-distance combinations,
-computed from ground-truth spike times so no sorter is involved, against the
+computed from ground-truth spike times so no sorter is involved
+(SpikeInterface [SpikeInterface] for both the ground-truth comparison and
+the waveform features), against the
 10 % tolerance of Buccino et al. (Fig. 14). Well-detected unit counts ranged
 94-99 across the eleven arms above, including lossless, and separated none
 of them, so we omit the column. Three unrelated lossless codecs all give
@@ -565,12 +572,13 @@ the commit that produced them:
 * The two Open Ephys recordings were evaluated both as stored (on a
   12-count lattice) and LSB-corrected, giving six inputs.
 * Sorting and waveform fidelity used one simulated recording with ground
-  truth (MEArec, Neuropixels 1.0 geometry, 32 kHz, 100 units, 600 s). It
+  truth (MEArec [MEArec], Neuropixels 1.0 geometry [Neuropixels], 32 kHz,
+  100 units, 600 s). It
   sits on an exact 12-count lattice, so re-expressing it at LSB = 1 is
   lossless here, and it was compressed in 1 s chunks.
 
-**T.261.** ITU-T reference software `vceg-sw/bwc`, `BWC-6.0-2-g34c2a2a`,
-stock EEG presets:
+**T.261.** ITU-T reference software `vceg-sw/bwc` [BWC],
+`BWC-6.0-2-g34c2a2a`, stock EEG presets:
 
 * Lossless: `combinedPresetEEG_IndepChannel_lossless`.
 * Lossy: `combinedPresetEEG_IndepChannel` with `StepSizeForQP` ∈
@@ -582,7 +590,9 @@ stock EEG presets:
 * Joint-channel: `ChannelGroupSize: 0` with `UseLinearModel: 0`
   (`configs/bwc-cfg/r2-joint.cfg`). The shipped `combinedPresetEEG_lossless`
   leaves `UseLinearModel` on, which is what timed out.
-* WavPack: `wavpack-numcodecs` 0.2.3. At a given bitrate its hybrid-mode
+* WavPack [WavPack]: `wavpack-numcodecs` 0.2.3. FLAC [FLAC] via
+  `flac-numcodecs`; `blosc-zstd`, `zstd` and `lzma` via numcodecs [Blosc]. At
+  a given bitrate its hybrid-mode
   CR differs by up to 7.8 % from the published values Buccino et al.
   obtained with 0.1.3. At matched CR the two versions are
   rate-distortion equivalent (median +1.2 %).
@@ -641,6 +651,53 @@ includes a second bit-exact cell for one input.
 * **We used the reference encoder's stock EEG presets.** Presets tuned for
   30 kHz microelectrode data might do better, and we would welcome
   guidance.
+
+## References
+
+Journal citations were taken from Crossref metadata rather than
+transcribed, so volume, issue, page and year match the registered record.
+Every DOI was confirmed registered and every URL confirmed live; two
+publishers (RSC, eLife) return an HTTP error to automated clients, so those
+two were verified through Crossref instead of by fetching the landing page.
+
+* **[Buccino 2023]** Buccino AP, Garcia S, Yger P. Compression strategies
+  for large-scale electrophysiology data. *J Neural Eng* 20(5) 2023.
+  [10.1088/1741-2552/acf5a4](https://doi.org/10.1088/1741-2552/acf5a4) --
+  the comparison set, protocol and Fig. 14 tolerance this work follows.
+* **[MEArec]** Buccino AP, Einevoll GT. MEArec: A Fast and Customizable
+  Testbench Simulator for Ground-truth Extracellular Spiking Activity.
+  *Neuroinformatics* 19(1):185-204, 2020.
+  [10.1007/s12021-020-09467-7](https://doi.org/10.1007/s12021-020-09467-7)
+  -- the simulated recording carrying the sorting and waveform results.
+* **[Kilosort4]** Pachitariu M, Sridhar S, Pennington J, Stringer C. Spike
+  sorting with Kilosort4. *Nat Methods* 21(5):914-921, 2024.
+  [10.1038/s41592-024-02232-7](https://doi.org/10.1038/s41592-024-02232-7)
+  -- the sorter whose false-positive counts are reported here (v4.1.7).
+* **[SpikeInterface]** Buccino AP, Hurwitz CL, Garcia S, et al.
+  SpikeInterface, a unified framework for spike sorting. *eLife* 9, 2020.
+  [10.7554/eLife.61834](https://doi.org/10.7554/eLife.61834) -- the
+  ground-truth comparison and waveform-feature extraction.
+* **[Neuropixels]** Jun JJ, Steinmetz NA, Siegle JH, et al. Fully
+  integrated silicon probes for high-density recording of neural activity.
+  *Nature* 551(7679):232-236, 2017.
+  [10.1038/nature24636](https://doi.org/10.1038/nature24636) -- the probe
+  geometry and channel count used throughout.
+* **[HD-MEA]** Berdondini L, Imfeld K, Maccione A, et al. Active pixel
+  sensor array for high spatio-temporal resolution electrophysiological
+  recordings from single cell to large scale neuronal networks. *Lab Chip*
+  9(18):2644-51, 2009.
+  [10.1039/b907394a](https://doi.org/10.1039/b907394a) -- the 64 x 64,
+  4096-microelectrode array of Comment 3.
+* **[T.261]** ITU-T Recommendation T.261,
+  <https://www.itu.int/rec/T-REC-T.261>.
+* **[BWC]** T.261 reference software, `vceg-sw/bwc`,
+  <https://vcgit.hhi.fraunhofer.de/vceg-sw/bwc> -- the implementation
+  Closed Issue #2 points implementers to; we used `BWC-6.0-2-g34c2a2a`.
+* **[WavPack]** <https://www.wavpack.com/>, via `wavpack-numcodecs` 0.2.3,
+  <https://github.com/AllenNeuralDynamics/wavpack-numcodecs>.
+* **[FLAC]** <https://xiph.org/flac/>.
+* **[Blosc]** <https://www.blosc.org/> (`blosc-zstd`, `zstd`, `lzma` were
+  run through numcodecs).
 
 ## AI assistance and attribution
 
