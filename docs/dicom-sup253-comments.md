@@ -8,7 +8,6 @@ Due 2026-11-04, 23:59 US Eastern, to Shayna Knazik <sknazik@dicomstandard.org>.
   Public Comment (`sup253_pc_WaveformCompressions.pdf`)
 * **Commenter:** Yaroslav O. Halchenko, Dartmouth College; DANDI Archive
   (<yaroslav.o.halchenko@dartmouth.edu>)
-* **Co-signers:** _TBD_
 
 Line numbers are those printed in the PDF margin; page numbers are the
 document's own ("Page N" in the header). The Open and Closed Issues pages
@@ -79,8 +78,8 @@ software runs 5-50x slower than real time, decoding at ~0.2x real time
 single-threaded for lossless and lossy alike (Comment 2). CR at a fixed
 quantizer step depends on how the producer scaled the samples: one recording
 stored at two scalings gave CR 3.1 and 12.1 at the same step (Comments 4, 6).
-We also found defects in the reference encoder that affect lossy fidelity
-(Comment 7).
+We also found defects in the reference software that implementers reusing it
+would inherit (Comment 7).
 
 Details, evidence and caveats follow.
 
@@ -265,9 +264,8 @@ The step also tracked the downstream effect across large steps. In our
 spike-sorting evaluation (Comment 5), spurious units rose with QP overall,
 from 129 at QP 1.5 to 184 at QP 8.0, though not monotonically: QP 4.5
 (CR 7.80) produced more of them than QP 5.0 (CR 8.58) despite compressing
-less. Small changes at a
-fixed QP can move this count by 15–22 units, so it is an indicator of
-trend, not a precise per-setting figure.
+less. Small changes at a fixed QP can move this count by 15-22 units, so it
+is an indicator of trend, not a precise per-setting figure.
 
 Closed Issue #4 decided that parameters used internally by the codec should
 not be duplicated into DICOM metadata. We think the quantizer step is
@@ -334,11 +332,11 @@ rate while handing the detector six times as many spurious units. A lossy
 setting cannot be qualified on waveform fidelity alone -- which is the
 substance of Comment 4's ask.
 
-One caution on attributing false-positive counts: correcting the encoder
-defect of Comment 7 *raised* T.261's count at QP 5.0 from 145 to 167 while
-*improving* reconstruction error. False positives were not a monotone
-function of fidelity anywhere in our sweep, so differences near the ~17-unit
-bound should not be read as rankings.
+One caution on attributing false-positive counts: they were not a monotone
+function of fidelity anywhere in our sweep. The table above is non-monotonic
+in QP, and separate changes that left the rate alone or *improved*
+reconstruction error moved the count by 15 to 22 units. Differences near the
+~17-unit bound should not be read as rankings.
 
 **Proposed solution.** Add to the Note that the suitability of a lossy
 setting depends on the downstream analysis and should be established per
@@ -388,28 +386,16 @@ bits" but not limited to powers of two.
 on microelectrode data, we found issues that implementers reusing it would
 inherit:
 
-* **Error bursts at the end of each separately encoded segment.** When a
-  segment's length is not a multiple of the 1024-sample block, the encoder
-  extends the last block by repeating the final sample. This creates a step
-  that the transform spreads back onto the real samples. We encoded in 1 s
-  segments, following Buccino et al. On 32 kHz data at QP 5.0, the final
-  block carried 2.46x the RMS error of the rest, peaking at 3.6x the
-  quantizer step, on 54 % of channels; at QP 3.0 the excess was ~8 %. A
-  600 s recording encoded this way holds ~600 such bursts. A recording
-  encoded as a single stream would have only one. Mirror extension, or
-  segment lengths that are multiples of the block size, removes the
-  effect.
-* Two further defects, reported for completeness: a per-channel distortion
-  control is indexed so that every channel receives channel 0's value, and
-  `combinedPresetEMG_IndepChannel.cfg` is byte-identical to the EEG preset,
-  so the shipped presets do not in fact differ by modality. Details are in
-  the tool repository.
+* A per-channel distortion control is indexed so that every channel
+  receives channel 0's value, making the per-channel setting ineffective.
+* `combinedPresetEMG_IndepChannel.cfg` is byte-identical to the EEG preset,
+  so the shipped presets do not in fact differ by modality.
+
+Details and reproducing scripts are in the tool repository.
 
 
 **Proposed solution.** No change to the Supplement text. We ask WG-32 to
-forward these to the reference-software maintainers, and to add an
-informative note that encoders should avoid replicate-padding a final
-partial block. We can provide the measurements and reproducing scripts.
+forward these to the reference-software maintainers.
 
 ### Comment 8 (technical, major): stream sizes exceed 32-bit offsets within minutes
 
@@ -587,9 +573,11 @@ includes a second bit-exact cell for one input.
   rate- and distortion-neutral, or that *improved* fidelity, moved the
   false-positive count by 15 to 22 units. Sorting on real recordings is not
   yet done.
-* **All T.261 results include the segment-end defect of Comment 7.**
-  Removing it changes CR by −0.1 %; its effect on the sorting results is
-  described in Comment 5.
+* **T.261 results were encoded in 1 s segments**, following Buccino et al.
+  A segment boundary is a coding discontinuity, so a single continuous
+  stream -- which is how DICOM would carry this data -- is not exactly the
+  condition we measured. Aligning segments to the 1024-sample block changed
+  CR by −0.1 % and did not reduce false positives.
 * **All waveform and sorting verdicts are measured over the full 600 s**, and
   QP 5.0's failure is confirmed by two independent runs. Per-arm data are
   committed (see Evidence).
