@@ -413,6 +413,16 @@ in QP, and separate changes that left the rate alone or *improved*
 reconstruction error moved the count by 15 to 22 units. Differences near the
 ~20-unit resolution limit should not be read as rankings.
 
+This is a limited exploration: one simulated recording, one sorter, one run
+per setting, and a single probe geometry. We would not generalize from it
+further than the disagreement itself, which is qualitative and large. A
+wider study -- real recordings as well as simulated, several sorters,
+several probe types, and repeated runs -- would say much more about how
+lossy compression affects spike sorting, which is the operation most
+downstream analysis of this modality depends on. We would be glad to
+contribute our benchmark and data to such an effort, or to run agreed
+settings on request.
+
 **Proposed solution.** Add to the Note that the suitability of a lossy
 setting depends on the downstream analysis and should be established per
 modality. We propose no other normative change here; the normative ask this

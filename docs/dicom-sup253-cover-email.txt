@@ -71,6 +71,14 @@ cannot be qualified on waveform fidelity alone. Anyone judging a setting
 must know which setting was used, and a compression ratio does not show
 that, which is why Comment 4 asks to convey the quantizer step.
 
+This is a limited exploration -- one simulated recording, one sorter,
+one run per setting -- and I would not generalize from it beyond the
+disagreement itself. A wider study across real recordings, several
+sorters and several probe types would say much more about how lossy
+compression affects spike sorting, which is the operation most
+downstream analysis of this modality depends on. I would gladly
+contribute the benchmark and data to such an effort.
+
 Every benchmark result in the report comes from recorded, re-runnable
 computation. The report links the key claims to the specific result and
 the commit that produced it. The benchmark and the data are public:
