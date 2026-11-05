@@ -15,18 +15,21 @@ carry no line numbers, so those are cited by issue number.
 I am a Co-PI of the [DANDI Archive](https://dandiarchive.org/), the NIH BRAIN
 Initiative archive for neurophysiology. It holds a large and growing volume
 of extracellular microelectrode recordings (e.g., from Neuropixels): ~30 kHz
-on hundreds of channels, 23 MB/s or ~83 GB/hour from a single probe. These
+on hundreds of channels, 23 MB/s or ~83 GB/hour from a single probe --
+and current catalogue probes reach 1,536 channels at ~333 GB/hour
+(Comment 3). These
 are the far end of the envelope this Supplement describes, and they are also
 clinical data -- intraoperative microelectrode recording during deep brain
 stimulation surgery, and intracortical brain-computer interface trials.
 
 I welcome a standardized waveform codec in DICOM, and the lossy case is
 the one that matters most at our volumes: lossless compression of this data
-buys about 3.5x, while a lossy setting reaches 7-8x. That is precisely why
-how a lossy setting is qualified and described deserves care, and it is
-where the most consequential of these comments are directed. I have benchmarked T.261 [T.261] on
-the class of data we carry in DANDI,
-following the comparison set and protocol of Buccino et al. 2023
+buys about 3.5x, while a lossy setting reaches 7-8x on a simulated
+recording with ground truth. That is precisely why how a lossy setting is
+qualified and described deserves care, and it is where the most
+consequential of these comments are directed. I have benchmarked T.261
+[T.261] on the class of data we carry in DANDI, following the comparison
+set and protocol of Buccino et al. 2023
 ([10.1088/1741-2552/acf5a4](https://doi.org/10.1088/1741-2552/acf5a4))
 [Buccino 2023], whose lossless results we reproduced first as a check (see
 Evidence). All external software and hardware referenced here is listed with
@@ -222,12 +225,30 @@ DICOM choice; the Scope (lines 107–108) says T.261 supports "large numbers
 of channels".
 
 Single recording devices already exceed 1024 channels digitized
-synchronously at one sampling rate, i.e. a single Multiplex Group. CMOS
-high-density microelectrode arrays read out a 64 x 64 grid -- 4096
-microelectrodes -- as a whole array, at 7.8 kHz per electrode [HD-MEA],
-and commercial arrays derive from that design. The rate is modest beside
-Neuropixels, but
-the channel count is four times the cap.
+synchronously at one sampling rate, i.e. a single Multiplex Group. The
+Neuropixels 2.0 Quad Base probe (NP2020) records **1,536 channels**
+simultaneously, wideband at 30 kHz [QuadBase] -- one probe, one rate,
+**50 % over the cap**. A 2026 preprint reports 3,072 channels from two such
+probes [QuadBase2026].
+
+| device (one sampling rate)      |  channels | rate               | MB/s | GB/h |
+| ------------------------------- | --------: | ------------------ | ---: | ---: |
+| Neuropixels 1.0 / NHP / Ultra   |  384+384  | 30 kHz AP, 2.5 kHz | 25.0 |   90 |
+| Neuropixels 2.0, 1- or 4-shank  |       384 | 30 kHz wideband    | 23.1 |   83 |
+| **Neuropixels 2.0 Quad Base**   | **1,536** | 30 kHz wideband    | 92.4 |  333 |
+| 4 x Quad Base, one PXIe card    |     6,144 | 30 kHz             |  370 | 1330 |
+| SpikeGLX, reported in testing   |   ~12,000 | 30 kHz             | ~720 | 2590 |
+| Blackrock Gemini NSP + 2 hubs   |       512 | 30 kHz             | 30.7 |  111 |
+
+Rates are int16 on disk, including the per-probe sync word SpikeGLX writes
+[SpikeGLX]. The first row is two Multiplex Groups, its bands being digitized
+at different rates; the last three are several devices on a shared clock
+rather than one probe. The Quad Base row is a single device.
+
+The precedent is not new: CMOS high-density arrays have read out a 64 x 64
+grid -- 4096 microelectrodes -- as a whole array since 2009, at 7.8 kHz per
+electrode [HD-MEA]. What has changed is that 1024 is now exceeded by a
+catalogue probe at the sampling rate this Supplement is aimed at.
 
 Closed Issue #16 records that "WG-32 is not aware of any use cases for EEG
 nor ECG which require more than one Multiplex Group". High-density
@@ -438,7 +459,8 @@ microelectrode data, those recordings are the norm:
 
 * One 384-channel, 30 kHz, 16-bit probe passes 2^32 bytes after ~3 minutes
   uncompressed, and its compressed stream does so after ~11 minutes at
-  CR 3.5.
+  CR 3.5. On a 1,536-channel Quad Base probe (Comment 3) those windows are
+  ~47 seconds and **~2.7 minutes**.
 * Recordings of 1–2 hours are routine.
 
 Closed Issue #15 concludes that T.261's internal index makes an offset
@@ -693,6 +715,22 @@ two were verified through Crossref instead of by fetching the landing page.
   9(18):2644-51, 2009.
   [10.1039/b907394a](https://doi.org/10.1039/b907394a) -- the 64 x 64,
   4096-microelectrode array of Comment 3.
+* **[NP2.0]** Steinmetz NA, Aydin C, Lebedeva A, et al. Neuropixels 2.0: A
+  miniaturized high-density probe for stable, long-term brain recordings.
+  *Science* 372(6539):eabf4588, 2021.
+  [10.1126/science.abf4588](https://doi.org/10.1126/science.abf4588).
+* **[QuadBase]** imec/Neuropixels 2.0 Quad Base (NP2020) product
+  documentation,
+  [neuropixels.org](https://www.neuropixels.org/probe2-0-qb-multi-shank){: .bare }
+  -- 1,536 simultaneously recorded channels over 5,120 sites on four shanks.
+* **[QuadBase2026]** Neuropixels 1536 Channel Quad Base probe reveals
+  brain-wide communication underlying flexible sensorimotor sequences,
+  preprint, 2026.
+  [PMC13483804](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC13483804/){: .bare }
+* **[SpikeGLX]** SpikeGLX acquisition software,
+  [billkarsh.github.io/SpikeGLX](https://billkarsh.github.io/SpikeGLX/){: .bare }
+  -- sync-word layout, per-probe sample-rate calibration, and the
+  multi-probe channel counts reported in testing.
 * **[T.261]** ITU-T Recommendation T.261,
   [https://www.itu.int/rec/T-REC-T.261](https://www.itu.int/rec/T-REC-T.261){: .bare }.
 * **[BWC]** T.261 reference software, `vceg-sw/bwc`,
