@@ -722,12 +722,6 @@ because it includes a second bit-exact measurement for one input.
 
 ## References
 
-Journal citations were taken from Crossref metadata rather than
-transcribed, so volume, issue, page and year match the registered record.
-Every DOI was confirmed registered and every URL confirmed live; two
-publishers (RSC, eLife) return an HTTP error to automated clients, so those
-two were verified through Crossref instead of by fetching the landing page.
-
 * **[Buccino 2023]** Buccino AP, Garcia S, Yger P. Compression strategies
   for large-scale electrophysiology data. *J Neural Eng* 20(5) 2023.
   [10.1088/1741-2552/acf5a4](https://doi.org/10.1088/1741-2552/acf5a4) --
