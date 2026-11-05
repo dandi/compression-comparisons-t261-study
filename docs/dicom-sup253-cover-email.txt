@@ -9,19 +9,20 @@ Compression, Version 09, 2026-09-18.
 I am a Co-PI of the DANDI Archive (https://dandiarchive.org/), the NIH
 BRAIN Initiative archive for neurophysiology. It holds a large and
 growing volume of extracellular microelectrode recordings (e.g., from
-Neuropixels): ~30 kHz on hundreds of channels, 23 MB/s or ~83 GB/hour
-from a single probe, and current catalogue probes reach 1,536 channels
-at ~333 GB/hour. These are the far end of the envelope this Supplement
-describes, and they are also clinical data -- intraoperative
-microelectrode recording during deep brain stimulation surgery, and
-intracortical brain-computer interface trials.
+Neuropixels probes). These are sampled at ~30 kHz on hundreds of
+channels, which produces 23 MB/s or ~83 GB/hour from a single probe.
+Current catalogue probes reach 1,536 channels at ~333 GB/hour. Such
+recordings sit at the far end of the range of data this Supplement
+describes. They are also clinical data: microelectrode recordings are
+made during deep brain stimulation surgery and in intracortical
+brain-computer interface trials.
 
-I welcome a standardized waveform codec in DICOM, and the lossy case is
-the one that matters most at our volumes: lossless compression of this
-data buys about 3.5x, while a lossy setting reaches 7-8x on a simulated
-recording with ground truth. That is precisely why how a lossy setting
-is qualified and described deserves care, and it is where the most
-consequential of these comments are directed. I have benchmarked T.261
+I welcome a standardized waveform codec in DICOM. The lossy case matters
+most at our volumes: lossless compression shrinks this data about 3.5x,
+while a lossy setting reaches 7-8x on a simulated recording with ground
+truth. Because so much depends on lossy compression, the way a lossy
+setting is qualified and described deserves care, and my most
+consequential comments address that question. I have benchmarked T.261
 on the class of data we carry in DANDI, following the comparison set and
 protocol of Buccino et al. 2023 (doi:10.1088/1741-2552/acf5a4), whose
 lossless results we reproduced first as a check.
@@ -36,10 +37,11 @@ brief, the eight are:
   2. Convey the T.261 quantizer step, not only a compression ratio
      (Comment 4; answers Open Issue #21).
   3. Use a 64-bit Basic Offset Table for these Transfer Syntaxes, or
-     require an empty one -- 32-bit offsets overflow after ~11 minutes
-     of compressed data (Comment 8; Closed Issues #15 and #18, and
-     answers Open Issue #22 on retrieving a time range).
-  4. Widen Relative Sample Times (ggg2,eee4); as VR UL it saturates at
+     require an empty one. 32-bit offsets overflow after ~11 minutes of
+     compressed data from one 384-channel probe (Comment 8; Closed
+     Issues #15 and #18, and answers Open Issue #22 on retrieving a time
+     range).
+  4. Widen Relative Sample Times (ggg2,eee4). As VR UL it saturates at
      71.6 minutes (Comment 9).
   5. Adopt the metadata-first layout of Open Issue #12, which WG-06
      already favours (Comment 10).
@@ -52,18 +54,21 @@ brief, the eight are:
      confirmation that none are required, and record the outcome in the
      final text (Comment 11; Open Issue #3).
 
-The finding I would most like WG-32 to see is in Comment 5: on one
+The finding I would most like WG-32 to see is in Comment 5. On one
 simulated Neuropixels recording with ground truth, the two obvious ways
-to qualify a lossy setting disagree with each other. At matched
-compression, T.261 preserves the average spike waveform better than
-WavPack Hybrid while adding six times as many spurious units above the
-lossless baseline (+30 against +5, on a baseline of 126 units). A lossy
-setting therefore cannot be qualified on waveform fidelity alone, which
-is what Comment 4's ask follows from.
+to qualify a lossy setting, waveform fidelity and spike detection,
+disagree with each other. At matched compression, T.261 preserves the
+average spike waveform better than WavPack Hybrid. Yet it adds six times
+as many spurious units above the lossless baseline (+30 against +5, on a
+baseline of 126 units). Spurious units are units that the spike sorter
+reports but that match no simulated neuron. A lossy setting therefore
+cannot be qualified on waveform fidelity alone. Anyone judging a setting
+must know which setting was used, and a compression ratio does not show
+that, which is why Comment 4 asks to convey the quantizer step.
 
-Every number in the report comes from recorded, re-runnable computation;
-the report links the load-bearing claims to the specific result and the
-commit that produced it. The benchmark and the data are public:
+Every benchmark result in the report comes from recorded, re-runnable
+computation. The report links the key claims to the specific result and the commit
+that produced it. The benchmark and the data are public:
 
   https://github.com/dandi/compression-comparisons
   https://github.com/dandi/compression-comparisons-t261-study
