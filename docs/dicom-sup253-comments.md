@@ -783,28 +783,40 @@ because it includes a second bit-exact measurement for one input.
 
 ## AI assistance and attribution
 
-The benchmark tooling, the analysis scripts and the drafting of this comment
-were produced with the assistance of Claude Code (Anthropic), under the
-commenter's direction and review. Models used, as recorded in the per-commit
-`Co-Authored-By` trailers of both repositories:
+The benchmark tooling, the analysis scripts, the drafting of this comment
+and its review were produced with the assistance of Claude Code (Anthropic),
+under the commenter's direction and review. Models used, as recorded in the
+per-commit `Co-Authored-By` trailers of both repositories, at the time of
+submission:
 
 | model           | commits | dates                    |
 | --------------- | ------: | ------------------------ |
 | Claude Opus 4.7 |      29 | 2026-08-17 to 2026-08-20 |
-| Claude Opus 5   |     116 | 2026-08-20 to 2026-11-04 |
-| Claude Opus 5.5 |       4 | 2026-09-30               |
+| Claude Opus 5   |     127 | 2026-08-20 to 2026-11-04 |
+| Claude Opus 5.5 |       5 | 2026-09-30 to 2026-11-04 |
 
-149 of the 187 authored commits across the two repositories carry such a
-trailer, counting the 1216 `datalad run` records in the study dataset as
+161 of the 200 authored commits across the two repositories carry such a
+trailer, counting the 1224 `datalad run` records in the study dataset as
 machine-generated rather than authored. Claude Code versions appear in the
-commit bodies as 2.1.234, 2.1.239 and 2.1.318; only 2.1.234 appears in a
-trailer.
+commit bodies as 2.1.234, 2.1.239 and 2.1.318.
+
+**Review.** This document was also checked with the same tooling, in
+independent passes that each saw the document fresh: citations against the
+Supplement PDF, every quantitative claim against the committed measurement
+file behind it, consistency between this report and its cover email, and a
+page-by-page inspection of the rendered PDF. A separate pass revised the
+wording for readers who are not specialists in extracellular recording.
+Those passes found substantive errors, which are corrected here -- among
+them a section citation off by 200 lines, a claim for which no committed
+measurement existed, a resolution bound quoted at two different values, and
+a conclusion contradicted by the table printed directly above it. Review by
+models of the same family is not independent verification, and is not
+offered as such: the commenter has reviewed the claims made here to the best
+of his abilities and is responsible for them.
 
 Every benchmark result in this comment derives from recorded computation
 rather than from model output; device specifications come from the cited
-sources. Each measurement cell carries its own
-`datalad run` record naming the tool commit, input checksums and command
-line -- 1216 such records in the study dataset, 1209 of them per-cell -- and
-each sweep is re-runnable from the pinned tool commit. The commenter has
-reviewed the claims made here to the best of his abilities and is responsible
-for them.
+sources. Each measurement cell carries its own `datalad run` record naming
+the tool commit, input checksums and command line -- 1224 such records in
+the study dataset, 1209 of them one per measurement cell -- and each sweep
+is re-runnable from the pinned tool commit.

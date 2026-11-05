@@ -87,7 +87,11 @@ the commit that produced it. The benchmark and the data are public:
   https://github.com/dandi/compression-comparisons-t261-study
 
 Please see the attached report for the details, the evidence and the
-caveats. I am happy to answer questions, to provide the reproducing
+caveats. The report's final section records that its tooling, drafting
+and review were produced with the assistance of Claude Code (Anthropic)
+under my direction, which errors those review passes caught, and that
+the benchmark results derive from recorded computation rather than from
+model output. I am happy to answer questions, to provide the reproducing
 scripts, or to join a WG-32 call if that would help.
 
 With thanks to WG-32 for the work on this Supplement,
