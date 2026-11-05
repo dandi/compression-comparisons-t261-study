@@ -1,0 +1,56 @@
+{
+  "title": "Benchmarking ITU-T T.261 against established codecs on extracellular electrophysiology, with a public comment on DICOM Supplement 253",
+  "description": "<p>Public comment submitted to DICOM Working Group 32 on <strong>Supplement 253: Waveform Compression</strong> (Version 09, 2026-09-18), together with the benchmark it rests on.</p><p>ITU-T T.261 / ISO-IEC 23003-8 (\"H.BWC\") is evaluated against the codec set of Buccino et al. 2023 (doi:10.1088/1741-2552/acf5a4) on Neuropixels 1.0 recordings at 384 channels and 30 kHz. The lossless results of that paper were reproduced first as a check (912 cells, paired per-recording median deviation 0.017 %, codec ranking 11/11), and T.261 was then added to the same protocol.</p><p>The central finding is that the two obvious ways to qualify a lossy setting disagree with each other. On one simulated Neuropixels recording with ground truth, at matched compression T.261 preserves the average spike waveform better than WavPack Hybrid while adding six times as many spurious units above the lossless baseline (+30 against +5, on a baseline of 126). A lossy setting therefore cannot be qualified on waveform fidelity alone. The comment makes eight specific requests of WG-32 on that basis, including conveying the quantizer step rather than only a compression ratio, widening Relative Sample Times (which saturates at 71.6 minutes as VR UL), and using a 64-bit Basic Offset Table (32-bit offsets overflow after ~11 minutes of compressed data at 384 channels, and ~2.7 minutes on a 1,536-channel Neuropixels 2.0 Quad Base probe).</p><p>Every quantitative claim derives from recorded computation rather than from prose: each measurement cell carries its own <code>datalad run</code> record naming the tool commit, input checksums and command line, and each sweep is re-runnable from the pinned tool commit.</p><p><strong>Funding.</strong> This work was supported by the NIH BRAIN Initiative under award <strong>R24MH117295</strong> (NIMH), \"DANDI: Distributed Archives for Neurophysiology Data Integration\". The content is solely the responsibility of the authors and does not necessarily represent the official views of the National Institutes of Health.</p><p><strong>AI assistance.</strong> The tooling, analysis scripts and the drafting of the report were produced with the assistance of Claude Code (Anthropic) under the author's direction and review; per-commit <code>Co-Authored-By</code> trailers record which model produced each commit. The quantitative claims derive from recorded computation, not from model output.</p>",
+  "upload_type": "publication",
+  "publication_type": "report",
+  "access_right": "open",
+  "license": "cc-by-4.0",
+  "language": "eng",
+  "creators": [
+    {
+      "name": "Halchenko, Yaroslav O.",
+      "affiliation": "Dartmouth College; DANDI Archive",
+      "orcid": "0000-0003-3456-2493"
+    }
+  ],
+  "keywords": [
+    "DICOM",
+    "Supplement 253",
+    "waveform compression",
+    "ITU-T T.261",
+    "H.BWC",
+    "electrophysiology",
+    "Neuropixels",
+    "spike sorting",
+    "lossy compression",
+    "reproducibility",
+    "DANDI"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/dandi/compression-comparisons",
+      "relation": "isSupplementedBy",
+      "resource_type": "software",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://github.com/dandi/compression-comparisons-t261-study",
+      "relation": "isSupplementedBy",
+      "resource_type": "dataset",
+      "scheme": "url"
+    },
+    {
+      "identifier": "10.1088/1741-2552/acf5a4",
+      "relation": "isDerivedFrom",
+      "resource_type": "publication-article",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "https://www.dicomstandard.org/docs/librariesprovider2/default-document-library/sup253_pc_waveformcompressions_pdf.pdf",
+      "relation": "isReviewOf",
+      "resource_type": "publication-standard",
+      "scheme": "url"
+    }
+  ],
+  "notes": "Submitted to the DICOM Standards Committee, Working Group 32 (Neurophysiology Waveforms), during the Public Comment phase of Supplement 253, which closed 2026-11-04. Funded by NIH BRAIN Initiative award R24MH117295 (NIMH)."
+}
