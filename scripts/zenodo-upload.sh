@@ -5,6 +5,16 @@
 #   scripts/zenodo-upload.sh --production     # real Zenodo, still a DRAFT
 #   scripts/zenodo-upload.sh --production --publish
 #
+#   scripts/zenodo-upload.sh --production --new-version 1234567
+#       Deposit a new version of an existing record, replacing its files
+#       with the current payload. Use this for the second release, the one
+#       whose PDF carries the concept DOI.
+#
+# Zenodo mints two DOIs: a VERSION DOI for each release, and a CONCEPT DOI
+# that always resolves to the newest version. Cite the concept DOI in the
+# documents -- it is stable, so a later version can carry it without the
+# circularity of a file citing its own version DOI.
+#
 # Publishing is IRREVERSIBLE: it mints a DOI and the files can never be
 # changed or withdrawn, only superseded by a new version. So --publish is
 # opt-in, and never the default on either host. Without it you get a draft
@@ -23,11 +33,13 @@ HOST="https://sandbox.zenodo.org"
 TOKEN_VAR="ZENODO_SANDBOX_TOKEN"
 PUBLISH=0
 WHICH="sandbox"
+NEWVER=""
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --production) HOST="https://zenodo.org"; TOKEN_VAR="ZENODO_TOKEN"; WHICH="PRODUCTION" ;;
         --publish)    PUBLISH=1 ;;
+        --new-version) shift; NEWVER="${1:?--new-version needs a record id}" ;;
         -h|--help)    sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *)            echo "unknown argument: $1" >&2; exit 2 ;;
     esac
@@ -129,12 +141,32 @@ if [ "$WHICH" = "PRODUCTION" ] && [ "$PUBLISH" -eq 1 ]; then
     [ "$confirm" = "publish" ] || { echo "aborted."; exit 1; }
 fi
 
-echo "==> creating draft deposition"
-dep=$(api POST "$HOST/api/deposit/depositions" \
-          -H "Content-Type: application/json" -d '{}')
-dep_id=$(printf '%s' "$dep" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
-bucket=$(printf '%s' "$dep" | python3 -c 'import json,sys; print(json.load(sys.stdin)["links"]["bucket"])')
-echo "    deposition $dep_id"
+if [ -n "$NEWVER" ]; then
+    echo "==> creating a new version of record $NEWVER"
+    nv=$(api POST "$HOST/api/deposit/depositions/$NEWVER/actions/newversion")
+    draft=$(printf '%s' "$nv" | python3 -c 'import json,sys; print(json.load(sys.stdin)["links"]["latest_draft"])')
+    dep=$(api GET "$draft")
+    dep_id=$(printf '%s' "$dep" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+    bucket=$(printf '%s' "$dep" | python3 -c 'import json,sys; print(json.load(sys.stdin)["links"]["bucket"])')
+    echo "    draft $dep_id"
+
+    # A new-version draft inherits the previous version's files. Leaving them
+    # would mix two releases' artefacts in one record, so clear them before
+    # uploading the current payload.
+    ids=$(printf '%s' "$dep" | python3 -c 'import json,sys; [print(f["id"]) for f in json.load(sys.stdin).get("files",[])]')
+    for fid in $ids; do
+        api DELETE "$HOST/api/deposit/depositions/$dep_id/files/$fid" > /dev/null
+    done
+    n=$(printf '%s\n' $ids | grep -c . || true)
+    echo "    cleared $n inherited file(s)"
+else
+    echo "==> creating draft deposition"
+    dep=$(api POST "$HOST/api/deposit/depositions" \
+              -H "Content-Type: application/json" -d '{}')
+    dep_id=$(printf '%s' "$dep" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+    bucket=$(printf '%s' "$dep" | python3 -c 'import json,sys; print(json.load(sys.stdin)["links"]["bucket"])')
+    echo "    deposition $dep_id"
+fi
 
 echo "==> setting metadata from $META"
 python3 - "$META" > /tmp/zenodo-meta.$$.json <<'PY'
@@ -178,10 +210,17 @@ if [ "$PUBLISH" -eq 1 ]; then
     echo "==> publishing"
     out=$(api POST "$HOST/api/deposit/depositions/$dep_id/actions/publish")
     doi=$(printf '%s' "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("doi",""))')
+    cdoi=$(printf '%s' "$out" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("conceptdoi") or d.get("metadata",{}).get("conceptdoi",""))')
     echo
     echo "PUBLISHED"
-    echo "  DOI:    https://doi.org/$doi"
-    echo "  record: $HOST/record/$dep_id"
+    echo "  version DOI: https://doi.org/$doi"
+    if [ -n "$cdoi" ]; then
+        echo "  concept DOI: https://doi.org/$cdoi   <-- cite THIS in the documents"
+    else
+        echo "  concept DOI: not returned; find it on the record page as"
+        echo "               \"Cite all versions\""
+    fi
+    echo "  record:      $HOST/record/$dep_id"
 else
     echo
     echo "DRAFT created, not published."
