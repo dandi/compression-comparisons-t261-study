@@ -20,7 +20,10 @@ or ~83 GB/hour from a single probe. Current catalogue probes reach 1,536
 channels at ~333 GB/hour (Comment 3). Such recordings sit at the far end of
 the range of data this Supplement describes. They are also clinical data:
 microelectrode recordings are made during deep brain stimulation surgery and
-in intracortical brain-computer interface trials.
+in intracortical brain-computer interface trials. The same modality is
+being formalized in the Brain Imaging Data Structure as BEP032,
+"Microelectrode electrophysiology" [BEP032]; alignment between that effort
+and this Supplement would help producers who must satisfy both.
 
 I welcome a standardized waveform codec in DICOM. The lossy case matters most
 at our volumes: lossless compression shrinks this data about 3.5x, while a
@@ -90,8 +93,9 @@ the quantizer step to be conveyed (ask 2).
 T.261 compresses this data well losslessly: its median CR of 3.56 ties WavPack
 and is ~41 % ahead of the best general-purpose codec (`blosc-zstd`, 2.52).
 Joint-channel coding, the only configuration Closed Issue #10 admits, does
-run. It gains 3.5 %, which we measured to be mostly per-channel signalling
-overhead rather than cross-channel correlation (Comment 1). The reference
+run. It gains 3.5 %, which we attribute mainly to per-channel signalling
+overhead rather than to cross-channel correlation, though we have not
+isolated the split (Comment 1). The reference
 software runs 5-53x slower than real time. Single-threaded decoding runs at
 ~0.2x real time for lossless and lossy alike (Comment 2). CR at a fixed
 quantizer step depends on how the producer scaled the samples: one recording
@@ -124,8 +128,12 @@ microelectrode recordings, our experience was the reverse:
   spans up to 255 previous channels at 384-channel grouping. With that option
   off, joint-channel coding encodes a full 600 s simulated recording at ~1.2x
   the independent-channel cost and **gains 3.5 % CR** (8.88 against 8.58 at
-  the same quantizer step).
-* Most of that gain is **not** cross-channel redundancy. At
+  the same quantizer step). Note that this is a *lossy* comparison, at
+  QP 5.0, whereas Closed Issue #10 settles on a lossless Transfer Syntax; we
+  have not measured the grouping difference in lossless mode, and offer the
+  lossy figure as the best indication we have of its size.
+* A substantial part of that gain is container overhead rather than
+  cross-channel redundancy. At
   independent-channel grouping the encoder emits one set of header packets
   per channel per chunk, so 384 sets. When the channels share a group, these
   collapse to one set. Entropy-coder contexts also adapt across all channels'
@@ -145,7 +153,8 @@ microelectrode recordings, our experience was the reverse:
 
 If the Transfer Syntax, or conformance to it, required joint-channel
 coding, high-channel-count microelectrode data would cost ~1.2x the encode
-time for a 3.5 % ratio gain that is mostly signalling overhead. That is a poor
+time for a 3.5 % ratio gain that we attribute largely to signalling
+overhead. That is a poor
 trade, and producers should be free to decline it. We understand that the
 channel-group configuration is signalled in the bitstream (CGP_SPT, a required
 stream packet, line 557), so any conformant decoder handles either grouping.
@@ -156,8 +165,8 @@ It only removes the encoder configuration that works for this modality.
 be reopened. A.X.1 (lines 540-550) defines both Transfer Syntaxes by their
 coding tools. The only mention of channel groups in A.X.1 is the CGP_SPT
 stream packet at line 557, which carries no grouping requirement. The terms
-"joint channels" and "individual channels" appear only inside Closed Issue
-#10's own text. The Scope (line 110) lists
+"joint channels" and "individual channels" appear only inside
+Closed Issue #10's own text. The Scope (line 110) lists
 T.261's "independent channel decoding" among its features, and lines 561-562
 already require each Multiplex Group to be encoded separately. We read the
 normative text as not constraining the grouping, and ask that A.X.1 state
@@ -197,7 +206,8 @@ any archive that serves decompressed data all pay this cost.
 These figures carry caveats (see Caveats).
 
 Encoder presets also matter. We changed the rate-distortion search parameters
-`BMNumCandsFullRD` (2 → 1) and `LMNumCandsFullRD`; the second gates a path that
+`BMNumCandsFullRD` (2 → 1) and `LMNumCandsFullRD`; the second gates a path
+that
 is disabled at independent-channel grouping. This cut lossy encode time by
 ~39 % at the quantizer step we ran in both configurations, with CR unchanged
 to four decimal places. The decoded samples are not bit-identical, however.
@@ -384,8 +394,12 @@ reverses. At matched compression, the excess over lossless is +30 for T.261
 (QP 4.0, CR 7.17) against +5 for WavPack (CR 7.10). That 25-unit difference
 exceeds the ~20-unit resolution limit explained below and under Caveats. This
 pair is the closest matched-rate comparison between the two codecs in our
-sweep. If we hold detection within that limit of the lossless baseline, T.261
-reaches CR 6.0 (QP 3.0, +12) where WavPack reaches CR 7.1 (+5).
+sweep. Requiring *both* that detection stay within that limit of the
+lossless baseline and that the setting pass the waveform tolerance, T.261
+reaches CR 6.0 (QP 3.0, +12, 4.5 %) where WavPack reaches CR 7.1 (+5,
+7.2 %). The detection criterion alone would admit T.261 QP 5.0 (+19) at
+CR 8.58 -- it is the waveform tolerance that excludes it, which is the
+disagreement this comment is about.
 
 So at matched rate, T.261 preserves the average spike waveform better than
 WavPack, yet the sorter reports 25 more spurious units from T.261's output:
@@ -484,7 +498,8 @@ table unnecessary. But A.X still permits a non-empty Basic Offset Table of
 The same size limit applies to the native format: one probe exceeds what
 a single Waveform Data element can hold in the Default Transfer Syntax
 after ~3 minutes. Section 10.1 (lines 452–455) waives the Default Transfer
-Syntax requirements for lossless compressed Waveform Data too long to encode
+Syntax requirements when a sending Application has the Waveform Data only in
+a lossy compressed form, or in a lossless compressed form too long to encode
 in that syntax. For this modality that waiver is the norm rather than the
 exception, so receivers effectively must support the compressed Transfer
 Syntax. That makes Comments 1 and 2 more pressing.
@@ -747,6 +762,10 @@ two were verified through Crossref instead of by fetching the landing page.
   [billkarsh.github.io/SpikeGLX](https://billkarsh.github.io/SpikeGLX/){: .bare }
   -- sync-word layout, per-probe sample-rate calibration, and the
   multi-probe channel counts reported in testing.
+* **[BEP032]** BIDS Extension Proposal 032, "Microelectrode
+  electrophysiology",
+  [bids.neuroimaging.io/extensions/beps/bep_032.html](https://bids.neuroimaging.io/extensions/beps/bep_032.html){: .bare }
+  -- the community effort to formalize this modality in BIDS.
 * **[T.261]** ITU-T Recommendation T.261,
   [https://www.itu.int/rec/T-REC-T.261](https://www.itu.int/rec/T-REC-T.261){: .bare }.
 * **[BWC]** T.261 reference software, `vceg-sw/bwc`,

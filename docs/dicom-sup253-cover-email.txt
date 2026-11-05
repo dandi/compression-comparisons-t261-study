@@ -15,7 +15,12 @@ Current catalogue probes reach 1,536 channels at ~333 GB/hour. Such
 recordings sit at the far end of the range of data this Supplement
 describes. They are also clinical data: microelectrode recordings are
 made during deep brain stimulation surgery and in intracortical
-brain-computer interface trials.
+brain-computer interface trials. The same modality is being formalized
+in the Brain Imaging Data Structure as BEP032, "Microelectrode
+electrophysiology"
+(https://bids.neuroimaging.io/extensions/beps/bep_032.html); alignment
+between that effort and this Supplement would help producers who must
+satisfy both.
 
 I welcome a standardized waveform codec in DICOM. The lossy case matters
 most at our volumes: lossless compression shrinks this data about 3.5x,
@@ -67,8 +72,8 @@ must know which setting was used, and a compression ratio does not show
 that, which is why Comment 4 asks to convey the quantizer step.
 
 Every benchmark result in the report comes from recorded, re-runnable
-computation. The report links the key claims to the specific result and the commit
-that produced it. The benchmark and the data are public:
+computation. The report links the key claims to the specific result and
+the commit that produced it. The benchmark and the data are public:
 
   https://github.com/dandi/compression-comparisons
   https://github.com/dandi/compression-comparisons-t261-study
