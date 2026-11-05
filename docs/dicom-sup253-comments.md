@@ -24,7 +24,7 @@ I welcome a standardized waveform codec in DICOM, and the lossy case is
 the one that matters most at our volumes: lossless compression of this data
 buys about 3.5x, while a lossy setting reaches 7-8x. That is precisely why
 how a lossy setting is qualified and described deserves care, and it is
-where most of this comment is directed. I have benchmarked T.261 [T.261] on
+where the most consequential of these comments are directed. I have benchmarked T.261 [T.261] on
 the class of data we carry in DANDI,
 following the comparison set and protocol of Buccino et al. 2023
 ([10.1088/1741-2552/acf5a4](https://doi.org/10.1088/1741-2552/acf5a4))
@@ -56,8 +56,9 @@ a resolvable DOI or URL under References.
    channel count x sampling rate. We measure 0.21x real time decoding at
    384 channels and 30 kHz -- ~5 hours to read back one hour from one probe
    (Comment 2).
-8. Record the outcome of the patent enquiry committed to in Open Issue #3 in
-   the final text, before Letter Ballot (Comment 11).
+8. Obtain royalty-free declarations from the T.261 contributors, or
+   confirmation that none are required, and record the outcome in the final
+   text (Comment 11; Open Issue #3).
 
 ### Our most useful finding: two fidelity criteria disagree
 
@@ -79,11 +80,11 @@ alone, which is why we ask for the quantizer step to be conveyed (ask 2).
 ### Supporting results
 
 T.261 compresses this data well losslessly -- median CR 3.56, tying WavPack
-and ~42 % ahead of the best general-purpose codec (`blosc-zstd`, 2.52).
+and ~41 % ahead of the best general-purpose codec (`blosc-zstd`, 2.52).
 Joint-channel coding, the only configuration Closed Issue #10 admits, does
 run: it gains 3.5 %, which we measured to be mostly per-channel signalling
 overhead rather than cross-channel correlation (Comment 1). The reference
-software runs 5-50x slower than real time, decoding at ~0.2x real time
+software runs 5-53x slower than real time, decoding at ~0.2x real time
 single-threaded for lossless and lossy alike (Comment 2). CR at a fixed
 quantizer step depends on how the producer scaled the samples: one recording
 stored at two scalings gave CR 3.1 and 12.1 at the same step (Comments 4, 6).
@@ -331,7 +332,7 @@ computed from ground-truth spike times so no sorter is involved
 (SpikeInterface [SpikeInterface] for both the ground-truth comparison and
 the waveform features), against the
 10 % tolerance of Buccino et al. (Fig. 14). Well-detected unit counts ranged
-94-99 across the eleven arms above, including lossless, and separated none
+94-99 across the twelve arms above, including lossless, and separated none
 of them, so we omit the column. Three unrelated lossless codecs all give
 exactly 0.0 %, so
 the measurement adds no error of its own. It is not monotone in rate within
@@ -347,8 +348,8 @@ waveform tolerance T.261 passes through QP 4.5 (CR 7.80) and fails at QP 5.0
 WavPack's (CR 7.10) at lower waveform error. On spike detection the ordering
 reverses: at matched compression the excess over lossless is +30 for T.261
 (QP 4.0, CR 7.17) against +5 for WavPack (CR 7.10) -- 25 units, outside the
-bound below. It is the only matched-rate comparison between the two codecs
-in our sweep. Holding detection within the resolution
+bound below. It is the closest matched-rate comparison between the two
+codecs in our sweep. Holding detection within the resolution
 limit of the lossless baseline, T.261 reaches CR 6.0 (QP 3.0, +12) where
 WavPack reaches CR 7.1 (+5).
 
@@ -362,7 +363,7 @@ One caution on attributing false-positive counts: they were not a monotone
 function of fidelity anywhere in our sweep. The table above is non-monotonic
 in QP, and separate changes that left the rate alone or *improved*
 reconstruction error moved the count by 15 to 22 units. Differences near the
-~17-unit bound should not be read as rankings.
+~20-unit bound should not be read as rankings.
 
 **Proposed solution.** Add to the Note that the suitability of a lossy
 setting depends on the downstream analysis and should be established per
@@ -593,8 +594,9 @@ the commit that produced them:
 * Joint-channel: `ChannelGroupSize: 0` with `UseLinearModel: 0`
   (`configs/bwc-cfg/r2-joint.cfg`). The shipped `combinedPresetEEG_lossless`
   leaves `UseLinearModel` on, which is what timed out.
-* WavPack [WavPack]: `wavpack-numcodecs` 0.2.3. FLAC [FLAC] via
-  `flac-numcodecs`; `blosc-zstd`, `zstd` and `lzma` via numcodecs [Blosc]. At
+**Other codecs.** WavPack [WavPack] via `wavpack-numcodecs` 0.2.3; FLAC
+[FLAC] via `flac-numcodecs`; `blosc-zstd`, `zstd` and `lzma` via numcodecs
+[Blosc]. At
   a given bitrate its hybrid-mode
   CR differs by up to 7.8 % from the published values Buccino et al.
   obtained with 0.1.3. At matched CR the two versions are
@@ -645,7 +647,7 @@ includes a second bit-exact cell for one input.
   shared with other benchmark jobs. The general-purpose codecs ran at high
   levels (`zstd` 22, `lzma` 9), which is why they are slow too. An
   in-process build would be faster, but we do not expect it to close a
-  16–37x gap to WavPack.
+  16-37x gap to WavPack.
 * **Joint-channel coding has now been run to completion** on a full 600 s
   384-channel recording, at ~1.2x the independent-channel cost, once the
   block-level cross-channel search was disabled. That measurement is on the
@@ -692,14 +694,14 @@ two were verified through Crossref instead of by fetching the landing page.
   [10.1039/b907394a](https://doi.org/10.1039/b907394a) -- the 64 x 64,
   4096-microelectrode array of Comment 3.
 * **[T.261]** ITU-T Recommendation T.261,
-  <https://www.itu.int/rec/T-REC-T.261>.
+  [https://www.itu.int/rec/T-REC-T.261](https://www.itu.int/rec/T-REC-T.261){: .bare }.
 * **[BWC]** T.261 reference software, `vceg-sw/bwc`,
-  <https://vcgit.hhi.fraunhofer.de/vceg-sw/bwc> -- the implementation
+  [https://vcgit.hhi.fraunhofer.de/vceg-sw/bwc](https://vcgit.hhi.fraunhofer.de/vceg-sw/bwc){: .bare } -- the implementation
   Closed Issue #2 points implementers to; we used `BWC-6.0-2-g34c2a2a`.
-* **[WavPack]** <https://www.wavpack.com/>, via `wavpack-numcodecs` 0.2.3,
-  <https://github.com/AllenNeuralDynamics/wavpack-numcodecs>.
-* **[FLAC]** <https://xiph.org/flac/>.
-* **[Blosc]** <https://www.blosc.org/> (`blosc-zstd`, `zstd`, `lzma` were
+* **[WavPack]** [https://www.wavpack.com/](https://www.wavpack.com/){: .bare }, via `wavpack-numcodecs` 0.2.3,
+  [https://github.com/AllenNeuralDynamics/wavpack-numcodecs](https://github.com/AllenNeuralDynamics/wavpack-numcodecs){: .bare }.
+* **[FLAC]** [https://xiph.org/flac/](https://xiph.org/flac/){: .bare }.
+* **[Blosc]** [https://www.blosc.org/](https://www.blosc.org/){: .bare } (`blosc-zstd`, `zstd`, `lzma` were
   run through numcodecs).
 
 ## AI assistance and attribution
