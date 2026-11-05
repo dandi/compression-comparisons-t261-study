@@ -14,8 +14,12 @@ are the far end of the envelope this Supplement describes, and they are also
 clinical data -- intraoperative microelectrode recording during deep brain
 stimulation surgery, and intracortical brain-computer interface trials.
 
-I welcome a standardized, lossless-capable waveform codec in DICOM.
-Therefore I have benchmarked T.261 on the class of data we carry in DANDI,
+I welcome a standardized waveform codec in DICOM, and the lossy case is the
+one that matters most at our volumes: lossless compression of this data buys
+about 3.5x, while a lossy setting reaches 7-8x. That is precisely why how a
+lossy setting is qualified and described deserves care, and it is where most
+of this comment is directed. I have benchmarked T.261 on the class of data
+we carry in DANDI,
 following the comparison set and protocol of Buccino et al. 2023
 (doi:10.1088/1741-2552/acf5a4), whose lossless results we reproduced first
 as a check.

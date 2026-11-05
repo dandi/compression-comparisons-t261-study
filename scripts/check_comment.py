@@ -47,6 +47,17 @@ def main(path: str) -> int:
         if m := PLACEHOLDER.search(line):
             problems.append(f"{path}:{n}: unresolved placeholder {m.group(0)!r}")
 
+    # A wrapped line that starts with "#17" is an ATX heading to
+    # python-markdown (it does not require a space after the #), so an issue
+    # number pushed to column 0 by rewrapping renders as a section title in
+    # the PDF. This happened twice, to Comments 2 and 3.
+    for n, line in enumerate(lines, 1):
+        if re.match(r"^#+[^ #]", line):
+            problems.append(
+                f"{path}:{n}: line starts with {line[:6]!r} -- Markdown will "
+                f"render this as a heading; rewrap so it is not in column 0"
+            )
+
     # Every "(Comment N)" reference must point at a heading that exists.
     defined = {
         int(m.group(1))

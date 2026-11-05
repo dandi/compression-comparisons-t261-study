@@ -55,6 +55,11 @@ h3 {
  * time, and a comment split across a page boundary is harder to act on. */
 h3[id^="comment-"] { break-before: page; }
 
+/* ...except the first one, which directly follows the "Comments" section
+ * heading. Breaking there stranded that h2 alone on an otherwise blank
+ * page. */
+h2 + h3[id^="comment-"] { break-before: avoid; }
+
 p, li { orphans: 2; widows: 2; }
 
 code, pre, tt {

@@ -20,9 +20,12 @@ are the far end of the envelope this Supplement describes, and they are also
 clinical data -- intraoperative microelectrode recording during deep brain
 stimulation surgery, and intracortical brain-computer interface trials.
 
-I welcome a standardized, lossless-capable waveform codec in DICOM.
-Therefore I have benchmarked T.261 [T.261] on the class of data we carry in
-DANDI,
+I welcome a standardized waveform codec in DICOM, and the lossy case is
+the one that matters most at our volumes: lossless compression of this data
+buys about 3.5x, while a lossy setting reaches 7-8x. That is precisely why
+how a lossy setting is qualified and described deserves care, and it is
+where most of this comment is directed. I have benchmarked T.261 [T.261] on
+the class of data we carry in DANDI,
 following the comparison set and protocol of Buccino et al. 2023
 ([10.1088/1741-2552/acf5a4](https://doi.org/10.1088/1741-2552/acf5a4))
 [Buccino 2023], whose lossless results we reproduced first as a check (see
@@ -158,8 +161,8 @@ Syntax definition.
 
 ### Comment 2 (technical): computational cost at high channel count and sampling rate
 
-**Where:** Closed Issue #1 (p. 7); Closed Issue #2 (p. 7); Closed Issue
-#17 (p. 9).
+**Where:** Closed Issue #1 (p. 7); Closed Issue #2 (p. 7);
+Closed Issue #17 (p. 9).
 
 **Comment.** Closed Issue #1 frames suitability only in terms of the
 compression achieved. For microelectrode data, throughput matters as much.
@@ -240,8 +243,8 @@ all existing waveform SOP Classes, so no reopen is needed. The residual cost
 of splitting a larger array is not compression -- Comment 1 measures the
 grouping difference at 3.5 % -- but metadata and query burden: four Multiplex
 Groups means four metadata sets and group-level rather than device-level
-timing, which interacts with the query granularity raised in Open Issue
-#23.
+timing, which interacts with the query granularity raised in
+Open Issue #23.
 
 ### Comment 4 (technical, major): convey the quantizer step, not only the compression ratio (answer to Open Issue #21)
 
@@ -724,4 +727,4 @@ rather than from model output. Each measurement cell carries its own
 line -- 1216 such records in the study dataset, 1209 of them per-cell -- and
 each sweep is re-runnable from the pinned tool commit. The commenter has
 reviewed the claims made here
-and is responsible for them.
+to the best of his abilities and is responsible for them.
