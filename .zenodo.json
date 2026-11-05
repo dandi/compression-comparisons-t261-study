@@ -52,7 +52,7 @@
     },
     {
       "identifier": "https://www.dicomstandard.org/docs/librariesprovider2/default-document-library/sup253_pc_waveformcompressions_pdf.pdf",
-      "relation": "isReviewOf",
+      "relation": "reviews",
       "resource_type": "publication-standard",
       "scheme": "url"
     }

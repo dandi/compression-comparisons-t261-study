@@ -5,6 +5,11 @@
 #   scripts/zenodo-upload.sh --production     # real Zenodo, still a DRAFT
 #   scripts/zenodo-upload.sh --production --publish
 #
+#   scripts/zenodo-upload.sh --with-evidence
+#       Also deposit the per-arm measurement files and the reproduction
+#       report, so the DOI does not depend on GitHub staying reachable.
+#       Without it only the documents are deposited.
+#
 #   scripts/zenodo-upload.sh --production --new-version 1234567
 #       Deposit a new version of an existing record, replacing its files
 #       with the current payload. Use this for the second release, the one
@@ -34,12 +39,14 @@ TOKEN_VAR="ZENODO_SANDBOX_TOKEN"
 PUBLISH=0
 WHICH="sandbox"
 NEWVER=""
+EVIDENCE=0
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --production) HOST="https://zenodo.org"; TOKEN_VAR="ZENODO_TOKEN"; WHICH="PRODUCTION" ;;
         --publish)    PUBLISH=1 ;;
         --new-version) shift; NEWVER="${1:?--new-version needs a record id}" ;;
+        --with-evidence) EVIDENCE=1 ;;
         -h|--help)    sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *)            echo "unknown argument: $1" >&2; exit 2 ;;
     esac
@@ -63,62 +70,65 @@ fi
 # The payload. The PDF is the artefact that was sent to WG-32; the Markdown
 # is its source; the JSONs are the per-arm measurements behind every number
 # in it, archived here so the DOI does not depend on GitHub staying up.
-FILES=(
-    "docs/dicom-sup253-comments.pdf"
-    "docs/dicom-sup253-comments.md"
-    "docs/dicom-sup253-cover-email.txt"
-    "derivatives/reports-2026-09-23/full-matrix.md"
-)
+FILES=( "docs/dicom-sup253-comments.pdf" )
+if [ "$EVIDENCE" -eq 1 ]; then
+    FILES+=( "docs/dicom-sup253-comments.md"
+             "docs/dicom-sup253-cover-email.txt"
+             "derivatives/reports-2026-09-23/full-matrix.md" )
+fi
 
-# The results are taken from the exact commit the report's Evidence section
-# links to, NOT from the submodule's working tree. The submodule is pinned to
-# the commit that produced the compression sweep, which predates the 600 s
-# waveform and sorting runs -- so its rung0-data holds 3 files where the
-# cited commit holds 9, missing precisely the ones carrying the central
-# finding. Depositing the submodule's copy would archive evidence that does
-# not match the citations.
-RESULTS_COMMIT="28aefdaa60304dbfb8953f7f7353cfc8e65031b3"
-RESULTS_PATH=".specify/specs/rung0-data"
-TOOL="code/compression-comparisons-tools"
+STAGE=""
+if [ "$EVIDENCE" -eq 1 ]; then
+    # The results are taken from the exact commit the report's Evidence section
+    # links to, NOT from the submodule's working tree. The submodule is pinned to
+    # the commit that produced the compression sweep, which predates the 600 s
+    # waveform and sorting runs -- so its rung0-data holds 3 files where the
+    # cited commit holds 9, missing precisely the ones carrying the central
+    # finding. Depositing the submodule's copy would archive evidence that does
+    # not match the citations.
+    RESULTS_COMMIT="28aefdaa60304dbfb8953f7f7353cfc8e65031b3"
+    RESULTS_PATH=".specify/specs/rung0-data"
+    TOOL="code/compression-comparisons-tools"
 
-missing=0
-for f in "${FILES[@]}"; do
-    if [ ! -r "$f" ] || [ ! -s "$f" ]; then
-        echo "missing or empty: $f" >&2
-        echo "  (annexed? try: datalad get $f)" >&2
-        missing=1
-    fi
-done
-[ "$missing" -eq 0 ] || exit 1
-
-# Find a clone of the tool repo that has the cited commit: the submodule
-# first, then a sibling checkout.
-TOOLREPO=""
-for cand in "$TOOL" "../../" "../compression-comparisons"; do
-    if [ -d "$cand/.git" ] || [ -f "$cand/.git" ]; then
-        if git -C "$cand" cat-file -e "$RESULTS_COMMIT^{commit}" 2>/dev/null; then
-            TOOLREPO="$cand"; break
+    missing=0
+    for f in "${FILES[@]}"; do
+        if [ ! -r "$f" ] || [ ! -s "$f" ]; then
+            echo "missing or empty: $f" >&2
+            echo "  (annexed? try: datalad get $f)" >&2
+            missing=1
         fi
-    fi
-done
-if [ -z "$TOOLREPO" ]; then
-    echo "Cannot find a clone of dandi/compression-comparisons containing" >&2
-    echo "commit $RESULTS_COMMIT, which the report's Evidence section cites." >&2
-    echo "Fetch it, e.g.:" >&2
-    echo "  git -C $TOOL fetch origin && git -C $TOOL cat-file -e $RESULTS_COMMIT" >&2
-    exit 1
-fi
+    done
+    [ "$missing" -eq 0 ] || exit 1
 
-STAGE="$(mktemp -d)"
-trap 'rm -rf "$STAGE"' EXIT
-git -C "$TOOLREPO" archive "$RESULTS_COMMIT" "$RESULTS_PATH" \
-    | tar -x -C "$STAGE" --strip-components=3
-nres=$(find "$STAGE" -type f | wc -l)
-if [ "$nres" -lt 9 ]; then
-    echo "expected 9 result files at $RESULTS_COMMIT, extracted $nres" >&2
-    exit 1
+    # Find a clone of the tool repo that has the cited commit: the submodule
+    # first, then a sibling checkout.
+    TOOLREPO=""
+    for cand in "$TOOL" "../../" "../compression-comparisons"; do
+        if [ -d "$cand/.git" ] || [ -f "$cand/.git" ]; then
+            if git -C "$cand" cat-file -e "$RESULTS_COMMIT^{commit}" 2>/dev/null; then
+                TOOLREPO="$cand"; break
+            fi
+        fi
+    done
+    if [ -z "$TOOLREPO" ]; then
+        echo "Cannot find a clone of dandi/compression-comparisons containing" >&2
+        echo "commit $RESULTS_COMMIT, which the report's Evidence section cites." >&2
+        echo "Fetch it, e.g.:" >&2
+        echo "  git -C $TOOL fetch origin && git -C $TOOL cat-file -e $RESULTS_COMMIT" >&2
+        exit 1
+    fi
+
+    STAGE="$(mktemp -d)"
+    trap 'rm -rf "$STAGE"' EXIT
+    git -C "$TOOLREPO" archive "$RESULTS_COMMIT" "$RESULTS_PATH" \
+        | tar -x -C "$STAGE" --strip-components=3
+    nres=$(find "$STAGE" -type f | wc -l)
+    if [ "$nres" -lt 9 ]; then
+        echo "expected 9 result files at $RESULTS_COMMIT, extracted $nres" >&2
+        exit 1
+    fi
+    echo "results: $nres files from $TOOLREPO at ${RESULTS_COMMIT:0:8}"
 fi
-echo "results: $nres files from $TOOLREPO at ${RESULTS_COMMIT:0:8}"
 
 python3 -c "import json,sys; json.load(open('$META'))" \
     || { echo "$META is not valid JSON" >&2; exit 1; }
@@ -174,16 +184,25 @@ import json, sys
 meta = json.load(open(sys.argv[1]))
 json.dump({"metadata": meta}, sys.stdout)
 PY
+err="/tmp/zenodo-err.$$.json"
 if api PUT "$HOST/api/deposit/depositions/$dep_id" \
        -H "Content-Type: application/json" \
-       --data-binary @/tmp/zenodo-meta.$$.json > /dev/null 2>&1; then
+       --data-binary @/tmp/zenodo-meta.$$.json > /dev/null 2>"$err"; then
     echo "    ok"
 else
     # Zenodo indexes NIH awards per budget year and rejects a grant id it
     # does not know, which fails the whole metadata update. The funding
     # statement is also in the description, so rather than lose the
     # deposition, retry without the structured grant and say so loudly.
-    echo "    metadata rejected; retrying without the structured grant" >&2
+    echo "    metadata rejected. Zenodo said:" >&2
+    # curl -f hides the response body, and the body is the only place the
+    # field-level validation errors appear. Ask again without -f to show them.
+    curl -sS -X PUT "$HOST/api/deposit/depositions/$dep_id" \
+         -H "Authorization: Bearer $TOKEN" \
+         -H "Content-Type: application/json" \
+         --data-binary @/tmp/zenodo-meta.$$.json \
+      | python3 "$here/scripts/zenodo-explain-error.py" >&2 || true
+    echo "    retrying without the structured grant" >&2
     python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["metadata"].pop("grants",None); json.dump(d,open(sys.argv[2],"w"))' \
         /tmp/zenodo-meta.$$.json /tmp/zenodo-meta-nogrant.$$.json
     api PUT "$HOST/api/deposit/depositions/$dep_id" \
@@ -203,7 +222,9 @@ upload() {  # upload LOCAL_PATH REMOTE_NAME
 
 echo "==> uploading files"
 for f in "${FILES[@]}"; do upload "$f" "$(basename "$f")"; done
-for f in "$STAGE"/*; do upload "$f" "results-$(basename "$f")"; done
+if [ -n "$STAGE" ]; then
+    for f in "$STAGE"/*; do upload "$f" "results-$(basename "$f")"; done
+fi
 
 html="$HOST/deposit/$dep_id"
 if [ "$PUBLISH" -eq 1 ]; then
