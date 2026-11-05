@@ -142,11 +142,26 @@ import json, sys
 meta = json.load(open(sys.argv[1]))
 json.dump({"metadata": meta}, sys.stdout)
 PY
-api PUT "$HOST/api/deposit/depositions/$dep_id" \
-    -H "Content-Type: application/json" \
-    --data-binary @/tmp/zenodo-meta.$$.json > /dev/null
+if api PUT "$HOST/api/deposit/depositions/$dep_id" \
+       -H "Content-Type: application/json" \
+       --data-binary @/tmp/zenodo-meta.$$.json > /dev/null 2>&1; then
+    echo "    ok"
+else
+    # Zenodo indexes NIH awards per budget year and rejects a grant id it
+    # does not know, which fails the whole metadata update. The funding
+    # statement is also in the description, so rather than lose the
+    # deposition, retry without the structured grant and say so loudly.
+    echo "    metadata rejected; retrying without the structured grant" >&2
+    python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["metadata"].pop("grants",None); json.dump(d,open(sys.argv[2],"w"))' \
+        /tmp/zenodo-meta.$$.json /tmp/zenodo-meta-nogrant.$$.json
+    api PUT "$HOST/api/deposit/depositions/$dep_id" \
+        -H "Content-Type: application/json" \
+        --data-binary @/tmp/zenodo-meta-nogrant.$$.json > /dev/null
+    rm -f /tmp/zenodo-meta-nogrant.$$.json
+    echo "    ok WITHOUT the grant -- add the award in the web UI before publishing" >&2
+    echo "    (the funding statement is still in the description)" >&2
+fi
 rm -f /tmp/zenodo-meta.$$.json
-echo "    ok"
 
 upload() {  # upload LOCAL_PATH REMOTE_NAME
     printf '    %-44s ' "$2"

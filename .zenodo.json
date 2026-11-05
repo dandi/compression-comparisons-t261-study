@@ -26,6 +26,11 @@
     "reproducibility",
     "DANDI"
   ],
+  "grants": [
+    {
+      "id": "10.13039/100000002::2R24MH117295-06"
+    }
+  ],
   "related_identifiers": [
     {
       "identifier": "https://github.com/dandi/compression-comparisons",
