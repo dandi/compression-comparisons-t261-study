@@ -88,7 +88,7 @@ the commit that produced it. The benchmark and the data are public:
 
 This comment is archived at:
 
-  <<ZENODO-DOI: FILL IN BEFORE SENDING>>
+  https://doi.org/10.5281/zenodo.23968879
 
 Please see the attached report for the details, the evidence and the
 caveats. The report's final section records that its tooling, drafting

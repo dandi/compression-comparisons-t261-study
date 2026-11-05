@@ -5,6 +5,8 @@
   ([`sup253_pc_WaveformCompressions.pdf`](https://www.dicomstandard.org/docs/librariesprovider2/default-document-library/sup253_pc_waveformcompressions_pdf.pdf))
 * **Commenter:** Yaroslav O. Halchenko, Dartmouth College; DANDI Archive
   (<yaroslav.o.halchenko@dartmouth.edu>)
+* **Archived at:** [10.5281/zenodo.23968879](https://doi.org/10.5281/zenodo.23968879) -- this DOI
+  resolves to the current version of this comment.
 
 Line numbers are those printed in the PDF margin; page numbers are the
 document's own ("Page N" in the header). The Open and Closed Issues pages
@@ -619,6 +621,8 @@ All benchmark results above come from an open, reproducible benchmark:
 * Study: [dandi/compression-comparisons-t261-study](https://github.com/dandi/compression-comparisons-t261-study) -- a DataLad
   dataset with a `datalad run` record for every condition, the per-condition
   metrics, and the reports behind the tables above.
+* Archive: [10.5281/zenodo.23968879](https://doi.org/10.5281/zenodo.23968879) -- this comment,
+  deposited on Zenodo under CC BY 4.0.
 
 Permanent links to the results behind the key claims, each pinned to the
 commit that produced it:
