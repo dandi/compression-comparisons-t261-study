@@ -4,6 +4,18 @@
 #   make comment                          # the PDF plus the cover email
 #   make check                            # link/table sanity, no rendering
 #
+# NOTE: the committed PDF is an annex symlink to a read-only object, so a
+# bare `make` of it fails with EACCES. Render it through datalad, which
+# unlocks the declared output and records provenance:
+#
+#   datalad run -m 'Re-render' \
+#     --input docs/dicom-sup253-comments.md --input docs/report.css \
+#     --input Makefile --output docs/dicom-sup253-comments.pdf \
+#     'make docs/dicom-sup253-comments.pdf'
+#
+# or `datalad unlock docs/dicom-sup253-comments.pdf` first for a scratch
+# build you do not intend to keep.
+#
 # Toolchain: markdown_py (tables) -> HTML -> WeasyPrint -> PDF. Both are
 # pip-installable, so this needs no LaTeX and no pandoc:
 #

@@ -86,6 +86,10 @@ the commit that produced it. The benchmark and the data are public:
   https://github.com/dandi/compression-comparisons
   https://github.com/dandi/compression-comparisons-t261-study
 
+This comment and the results behind it are archived at:
+
+  <<ZENODO-DOI: FILL IN BEFORE SENDING>>
+
 Please see the attached report for the details, the evidence and the
 caveats. The report's final section records that its tooling, drafting
 and review were produced with the assistance of Claude Code (Anthropic)

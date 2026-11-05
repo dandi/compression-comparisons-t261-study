@@ -30,6 +30,28 @@ def table_blocks(lines: list[str]) -> list[tuple[int, list[str]]]:
     return blocks
 
 
+def check_email(path: str) -> list[str]:
+    """The cover email is plain text, so it gets its own, simpler checks.
+
+    The one that matters is the Zenodo placeholder: the DOI is minted after
+    the report is final, so the email carries a marker until then, and
+    sending it unfilled would point WG-32 at nothing.
+    """
+    p = Path(path)
+    if not p.exists():
+        return [f"{path}: missing"]
+    problems = []
+    for n, line in enumerate(p.read_text().splitlines(), 1):
+        if "<<" in line and ">>" in line:
+            problems.append(
+                f"{path}:{n}: unfilled placeholder {line.strip()!r} -- "
+                f"the email is not ready to send"
+            )
+        if n > 2 and len(line) > 72:
+            problems.append(f"{path}:{n}: {len(line)} chars, wraps past 72")
+    return problems
+
+
 def main(path: str) -> int:
     text = Path(path).read_text()
     lines = text.splitlines()
@@ -69,6 +91,8 @@ def main(path: str) -> int:
                 problems.append(
                     f"{path}:{n}: reference to Comment {num}, which has no heading"
                 )
+
+    problems += check_email(str(Path(path).parent / "dicom-sup253-cover-email.txt"))
 
     if problems:
         print("\n".join(problems), file=sys.stderr)
